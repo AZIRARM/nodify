@@ -5,7 +5,6 @@ import com.itexpert.content.core.helpers.RenameNodeCodesHelper;
 import com.itexpert.content.core.mappers.NodeMapper;
 import com.itexpert.content.core.models.TreeNode;
 import com.itexpert.content.core.repositories.NodeRepository;
-import com.itexpert.content.core.utils.CommonsUtils;
 import com.itexpert.content.core.utils.RulesUtils;
 import com.itexpert.content.lib.enums.NotificationEnum;
 import com.itexpert.content.lib.enums.StatusEnum;

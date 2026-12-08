@@ -58,17 +58,7 @@ export class ContentNode {
 
   public lockInfo: LockInfo;
 
-  public triggerUrl: string;
-
-  public triggerSecret: string;
-
   public folder: string;
 
   public fileName: string;
-
-  public ssg: boolean;
-
-  public newsletter: boolean;
-
-  public newsletterContent: NewsletterContent;
 }
