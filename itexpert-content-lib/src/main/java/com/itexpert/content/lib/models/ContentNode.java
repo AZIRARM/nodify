@@ -2,7 +2,9 @@ package com.itexpert.content.lib.models;
 
 import com.itexpert.content.lib.enums.ContentTypeEnum;
 import com.itexpert.content.lib.enums.StatusEnum;
+
 import lombok.Data;
+
 import org.springframework.data.annotation.Id;
 
 import java.io.Serializable;
@@ -66,6 +68,7 @@ public class ContentNode implements Serializable, Cloneable {
 
     private String fileName;
 
+    List<WebhookConfiguration> webhooks;
 
     public ContentNode clone() throws CloneNotSupportedException {
         return (ContentNode) super.clone();

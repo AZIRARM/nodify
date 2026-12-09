@@ -3,6 +3,7 @@ package com.itexpert.content.core.handlers;
 
 import com.itexpert.content.core.helpers.ContentHelper;
 import com.itexpert.content.core.helpers.ContentNodeSlugHelper;
+import com.itexpert.content.core.helpers.WebhookHelper;
 import com.itexpert.content.core.mappers.ContentNodeMapper;
 import com.itexpert.content.core.repositories.ContentNodeRepository;
 import com.itexpert.content.core.repositories.NodeRepository;
@@ -34,7 +35,7 @@ class ContentNodeHandlerTest {
     private DataHandler dataHandler;
     private ContentHelper contentHelper;
     private ContentNodeSlugHelper contentNodeSlugHelper;
-    private WebClient webClient;
+    private WebhookHelper webhookHelper;
 
     private ContentNodeHandler contentNodeHandler;
 
@@ -49,7 +50,7 @@ class ContentNodeHandlerTest {
         dataHandler = mock(DataHandler.class);
         contentHelper = mock(ContentHelper.class);
         contentNodeSlugHelper = mock(ContentNodeSlugHelper.class);
-        webClient = mock(WebClient.class);
+        webhookHelper = mock(WebhookHelper.class);
 
         ContentNodeHandler realHandler = new ContentNodeHandler(
                 contentNodeRepository,
@@ -60,7 +61,7 @@ class ContentNodeHandlerTest {
                 dataHandler,
                 contentHelper,
                 contentNodeSlugHelper,
-                webClient
+                webhookHelper
         );
 
         contentNodeHandler = Mockito.spy(realHandler);

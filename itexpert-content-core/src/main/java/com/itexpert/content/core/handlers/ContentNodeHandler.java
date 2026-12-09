@@ -2,6 +2,7 @@ package com.itexpert.content.core.handlers;
 
 import com.itexpert.content.core.helpers.ContentHelper;
 import com.itexpert.content.core.helpers.ContentNodeSlugHelper;
+import com.itexpert.content.core.helpers.WebhookHelper;
 import com.itexpert.content.core.mappers.ContentNodeMapper;
 import com.itexpert.content.core.models.ContentNodePayload;
 import com.itexpert.content.core.repositories.ContentNodeRepository;
@@ -13,6 +14,8 @@ import com.itexpert.content.lib.enums.ContentTypeEnum;
 import com.itexpert.content.lib.enums.NotificationEnum;
 import com.itexpert.content.lib.enums.StatusEnum;
 import com.itexpert.content.lib.models.ContentNode;
+import com.itexpert.content.lib.models.WebhookConfiguration;
+
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
@@ -39,7 +42,7 @@ public class ContentNodeHandler {
     private final DataHandler dataHandler;
     private final ContentHelper contentHelper;
     private final ContentNodeSlugHelper contentNodeSlugHelper;
-    private final WebClient webClient;
+    private final WebhookHelper webhookHelper;
 
     public Flux<ContentNode> findAll() {
         return contentNodeRepository.findAll().map(contentNode -> {
@@ -188,76 +191,8 @@ public class ContentNodeHandler {
                             });
                 })
                 .flatMap(model -> notify(model, NotificationEnum.DEPLOYMENT)
-                        .flatMap(this::executeNewsletterTrigger)
-                        .flatMap(this::executeSsgTrigger)
+                        .flatMap(webhookHelper::executeWebhooks)
                 );
-    }
-
-    private Mono<ContentNode> executeNewsletterTrigger(ContentNode model) {
-        if (model.isNewsletter()
-                && model.getType() != null
-                && ContentTypeEnum.HTML.name().equals(model.getType().name())
-                && model.getNewsletterContent() != null
-                && model.getNewsletterContent().getNewsLetterTriggerUrl() != null) {
-
-            Map<String, Object> clientPayload = new HashMap<>();
-            clientPayload.put("campaignCode", model.getNewsletterContent().getNewsLetterCampaignCode());
-            clientPayload.put("newsletterCode", model.getNewsletterContent().getNewsLetterCode());
-            clientPayload.put("contentCode", model.getCode());
-            clientPayload.put("title", model.getNewsletterContent().getNewsLetterTitle());
-            clientPayload.put("subject", model.getNewsletterContent().getNewsLetterSubject());
-            clientPayload.put("scheduledStart", model.getNewsletterContent().getNewsLetterCampaignCodeScheduleDate());
-            clientPayload.put("timestamp", Instant.now().toString());
-            clientPayload.put("startDate", model.getNewsletterContent().getNewsLetterCampaignStartDate());
-            clientPayload.put("endDate", model.getNewsletterContent().getNewsLetterCampaignEndDate());
-            clientPayload.put("emails", model.getNewsletterContent().getNewsLetterCampaignRecipients());
-
-            Map<String, Object> body = new HashMap<>();
-            body.put("eventType", "newsletter");
-            body.put("clientPayload", clientPayload);
-
-            return webClient.post()
-                    .uri(model.getNewsletterContent().getNewsLetterTriggerUrl())
-                    .header("Content-Type", "application/json")
-                    .header("Authorization", "Bearer " + model.getNewsletterContent().getNewsLetterTriggerSecret())
-                    .bodyValue(body)
-                    .retrieve()
-                    .toBodilessEntity()
-                    .flatMap(response -> this.notify(model, NotificationEnum.NEWSLETTER))
-                    .onErrorResume(e -> Mono.empty())
-                    .thenReturn(model);
-        }
-
-        return Mono.just(model);
-    }
-
-    private Mono<ContentNode> executeSsgTrigger(ContentNode model) {
-        if (model.isSsg() && model.getTriggerUrl() != null) {
-            Map<String, Object> clientPayload = new HashMap<>();
-            Map<String, Object> contentInfo = new HashMap<>();
-            contentInfo.put("code", model.getCode());
-            contentInfo.put("folder", model.getFolder());
-            contentInfo.put("type", model.getType());
-            contentInfo.put("timestamp", Instant.now().toString());
-            clientPayload.put("contents", List.of(contentInfo));
-
-            Map<String, Object> body = new HashMap<>();
-            body.put("event_type", "ssg-content");
-            body.put("client_payload", clientPayload);
-
-            return webClient.post()
-                    .uri(model.getTriggerUrl())
-                    .header("Content-Type", "application/json")
-                    .header("Authorization", model.getTriggerSecret() != null ? "Bearer " + model.getTriggerSecret() : null)
-                    .bodyValue(body)
-                    .retrieve()
-                    .toBodilessEntity()
-                    .flatMap(response -> this.notify(model, NotificationEnum.SSG_CONTENT))
-                    .onErrorResume(e -> Mono.empty())
-                    .thenReturn(model);
-        }
-
-        return Mono.just(model);
     }
 
     public Flux<ContentNode> findAllByStatus(String status) {

@@ -2,6 +2,7 @@ package com.itexpert.content.core.handlers;
 
 import com.itexpert.content.core.helpers.ContentHelper;
 import com.itexpert.content.core.helpers.ContentNodeSlugHelper;
+import com.itexpert.content.core.helpers.WebhookHelper;
 import com.itexpert.content.core.mappers.ContentNodeMapper;
 import com.itexpert.content.core.mappers.NodeMapper;
 import com.itexpert.content.core.repositories.ContentNodeRepository;
@@ -63,7 +64,7 @@ class ContentNodeHandlerImportTest {
     private ContentNodeHandler contentNodeHandler;
 
     @Mock
-    private WebClient webClient;
+    private WebhookHelper webhookHelper;
 
     private com.itexpert.content.lib.models.ContentNode snapshotModel;
     private ContentNode snapshotEntity;
@@ -80,7 +81,7 @@ class ContentNodeHandlerImportTest {
                 dataHandler,
                 contentHelper,
                 contentNodeSlugHelper,
-                webClient);
+                webhookHelper);
 
         mockNotification = Notification.builder()
                 .id(UUID.randomUUID())
