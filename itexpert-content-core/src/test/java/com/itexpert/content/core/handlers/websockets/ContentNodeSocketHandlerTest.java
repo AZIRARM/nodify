@@ -39,8 +39,7 @@ public class ContentNodeSocketHandlerTest {
     @BeforeEach
     void setUp() {
         this.contentNodeSocketHandler = new ContentNodeSocketHandler(
-                mockContentNodeHandler,
-                mockJwtUtil);
+                mockContentNodeHandler);
 
         this.mockWebSocketAuthUtil = mockStatic(WebSocketAuthUtil.class);
 

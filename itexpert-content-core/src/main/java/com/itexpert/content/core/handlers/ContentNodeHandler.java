@@ -10,23 +10,22 @@ import com.itexpert.content.core.repositories.NodeRepository;
 import com.itexpert.content.core.utils.CommonsUtils;
 import com.itexpert.content.core.utils.RulesUtils;
 import com.itexpert.content.core.utils.SnapshotUtils;
-import com.itexpert.content.lib.enums.ContentTypeEnum;
 import com.itexpert.content.lib.enums.NotificationEnum;
 import com.itexpert.content.lib.enums.StatusEnum;
 import com.itexpert.content.lib.models.ContentNode;
-import com.itexpert.content.lib.models.WebhookConfiguration;
-
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
-import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.util.function.Tuples;
 
 import java.time.Instant;
-import java.util.*;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
 
 @Slf4j
 @AllArgsConstructor
@@ -75,30 +74,30 @@ public class ContentNodeHandler {
 
     private Mono saveFactory(ContentNode model, boolean isCreation) {
         return Mono.just(model).map(contentNode -> {
-            if (isCreation) {
-                contentNode.setId(UUID.randomUUID());
-                contentNode.setVersion("0");
-                contentNode.setStatus(StatusEnum.SNAPSHOT);
+                    if (isCreation) {
+                        contentNode.setId(UUID.randomUUID());
+                        contentNode.setVersion("0");
+                        contentNode.setStatus(StatusEnum.SNAPSHOT);
 
-                long now = Instant.now().toEpochMilli();
-                contentNode.setCreationDate(now);
-                contentNode.setModificationDate(now);
+                        long now = Instant.now().toEpochMilli();
+                        contentNode.setCreationDate(now);
+                        contentNode.setModificationDate(now);
 
-                contentNode.setCode(generateCode(contentNode));
-            } else {
-                contentNode.setModificationDate(Instant.now().toEpochMilli());
-            }
+                        contentNode.setCode(generateCode(contentNode));
+                    } else {
+                        contentNode.setModificationDate(Instant.now().toEpochMilli());
+                    }
 
-            if (ObjectUtils.isEmpty(contentNode.getRules())) {
-                contentNode.setRules(RulesUtils.getDefaultRules());
-            }
+                    if (ObjectUtils.isEmpty(contentNode.getRules())) {
+                        contentNode.setRules(RulesUtils.getDefaultRules());
+                    }
 
-            if (ObjectUtils.isEmpty(contentNode.getCode())) {
-                contentNode.setCode(CommonsUtils.genererCode(contentNode.getType().name()));
-            }
+                    if (ObjectUtils.isEmpty(contentNode.getCode())) {
+                        contentNode.setCode(CommonsUtils.genererCode(contentNode.getType().name()));
+                    }
 
-            return contentNode;
-        }).map(contentNodeMapper::fromModel)
+                    return contentNode;
+                }).map(contentNodeMapper::fromModel)
                 .flatMap(contentNodeRepository::save)
                 .map(contentNodeMapper::fromEntity)
                 .flatMap(node -> this.notify(node, isCreation ? NotificationEnum.DELETION : NotificationEnum.UPDATE));
@@ -144,6 +143,7 @@ public class ContentNodeHandler {
 
         return formattedType + "-" + prefix + "-" + timestamp;
     }
+
     public Flux<ContentNode> findByNodeCodeAndStatus(String nodeCode, String status) {
         return contentNodeRepository.findByNodeCodeAndStatus(nodeCode, status)
                 .map(contentNodeMapper::fromEntity);
@@ -207,25 +207,6 @@ public class ContentNodeHandler {
     public Flux<ContentNode> findAllByCode(String code) {
         return contentNodeRepository.findAllByCode(code)
                 .map(contentNodeMapper::fromEntity);
-    }
-
-    public Mono<ContentNode> setPublicationStatus(ContentNode contentNode) {
-        return this.contentNodeRepository.findByCodeAndStatus(contentNode.getCode(), StatusEnum.PUBLISHED.name())
-                .map(entity -> {
-                    if (Objects.equals(entity.getModificationDate(), contentNode.getModificationDate())) {
-                        contentNode.setPublicationStatus(StatusEnum.PUBLISHED.name());
-                    } else {
-                        contentNode.setPublicationStatus(StatusEnum.SNAPSHOT.name());
-                    }
-                    return contentNode;
-                })
-                .switchIfEmpty(Mono.just(contentNode))
-                .map(model -> {
-                    if (ObjectUtils.isEmpty(model.getPublicationStatus())) {
-                        model.setPublicationStatus(StatusEnum.NEW.name());
-                    }
-                    return model;
-                });
     }
 
     public Mono<ContentNode> revert(String code, String version, String modifiedBy) {
@@ -296,12 +277,12 @@ public class ContentNodeHandler {
                 .doOnNext(node -> {
                     boolean a = ObjectUtils.isNotEmpty(node) && ObjectUtils.isNotEmpty(code)
                             && (code.equals(node.getCode()) || code.equals(node.getParentCode())
-                                    || code.equals(node.getParentCodeOrigin()));
+                            || code.equals(node.getParentCodeOrigin()));
                     log.info(node.getCode());
                 })
                 .filter(node -> ObjectUtils.isNotEmpty(code)
                         && (code.equals(node.getCode()) || code.equals(node.getParentCode())
-                                || code.equals(node.getParentCodeOrigin())))
+                        || code.equals(node.getParentCodeOrigin())))
                 .map(node -> contentNode);
     }
 

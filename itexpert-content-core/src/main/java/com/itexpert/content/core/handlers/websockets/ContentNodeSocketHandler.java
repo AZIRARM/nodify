@@ -3,7 +3,6 @@ package com.itexpert.content.core.handlers.websockets;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.itexpert.content.core.handlers.ContentNodeHandler;
-import com.itexpert.content.core.utils.auth.JWTUtil;
 import com.itexpert.content.lib.enums.StatusEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,7 +25,6 @@ import java.time.Duration;
 public class ContentNodeSocketHandler implements WebSocketHandler {
 
     private final ContentNodeHandler contentNodeHandler;
-    private final JWTUtil jwtUtil;
 
     @Override
     public Mono<Void> handle(WebSocketSession session) {

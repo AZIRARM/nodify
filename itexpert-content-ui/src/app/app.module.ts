@@ -123,13 +123,13 @@ import { LockService } from './services/LockService';
 // Interceptors
 import { TokenInterceptor } from "./interceptors/TokenInterceptor";
 import { UnauthorizedComponent } from './components/ui/unauthorized/unauthorized.component';
-import { NewsletterComponent } from './components/content-node/content-code/content-code-html/newsletter/newsletter.component';
 import {
   ContentCodePythonComponent
 } from './components/content-node/content-code/content-code-python/content-code-python.component';
 import {
   ContentCodeTxtComponent
 } from "./components/content-node/content-code/content-code-txt/content-code-txt.component";
+import {ContentWebhooksComponent} from "./components/content-node/content-webhooks/content-webhooks.component";
 
 echarts.use([TreeChart, TooltipComponent, TitleComponent, CanvasRenderer]);
 
@@ -175,6 +175,7 @@ export function defaultLanguage() {
     ContentChartsComponent,
     TypeofPipe,
     ContentDatasComponent,
+    ContentWebhooksComponent,
     ContentCodeComponent,
     ContentCodeJsComponent,
     ContentCodePythonComponent,
@@ -196,8 +197,7 @@ export function defaultLanguage() {
     NodesViewDialogComponent,
     LoaderComponent,
     ReleaseLocksComponent,
-    UnauthorizedComponent,
-    NewsletterComponent
+    UnauthorizedComponent
   ],
   imports: [
     BrowserModule,

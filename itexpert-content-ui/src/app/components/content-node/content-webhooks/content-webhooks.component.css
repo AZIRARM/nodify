@@ -1,0 +1,98 @@
+.webhooks-dialog {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 8px;
+}
+
+.dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.header-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dialog-content {
+  flex: 1;
+  overflow-y: auto;
+  padding-top: 8px !important;
+}
+
+.webhook-card {
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  padding: 8px;
+  margin-bottom: 8px;
+}
+
+.webhook-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 6px;
+  align-items: center;
+}
+
+.grid-item {
+  width: 100%;
+  min-width: 0;
+}
+
+.grid-span-2 {
+  grid-column: span 2;
+}
+
+.delete-action {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  color: #757575;
+}
+
+.dialog-footer {
+  padding-top: 8px;
+  border-top: 1px solid #e0e0e0;
+}
+
+::ng-deep .mat-mdc-form-field-flex {
+  height: 40px !important;
+}
+
+::ng-deep .mat-mdc-form-field-infix {
+  padding: 6px 0 !important;
+  min-height: 32px !important;
+}
+
+::ng-deep .mat-mdc-text-field-wrapper {
+  padding: 0 6px !important;
+  width: 100% !important;
+}
+
+::ng-deep .mat-mdc-form-field {
+  width: 100% !important;
+}
+
+::ng-deep .mat-mdc-form-field-subscript-wrapper {
+  display: none !important;
+}

@@ -33,6 +33,7 @@ import { ContentCodeComponent } from "../content-code/content-code.component";
 import { LockService } from 'src/app/services/LockService';
 import { interval, Subscription, of } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
+import { ContentWebhooksComponent } from '../content-webhooks/content-webhooks.component';
 
 @Component({
   selector: 'app-node-content-dialog',
@@ -61,6 +62,9 @@ export class ContentNodeDialogComponent implements OnInit, OnDestroy, AfterViewI
   dialogRefDelete: MatDialogRef<ValidationDialogComponent>;
   dialogRefDatas: MatDialogRef<ContentDatasComponent>;
   dialogRefCode: MatDialogRef<ContentCodeComponent>;
+  dialogRefWebhooks: MatDialogRef<ContentWebhooksComponent>;
+
+
 
   private lockRefreshSub?: Subscription;
   private subscriptions: Subscription[] = [];
@@ -593,5 +597,19 @@ export class ContentNodeDialogComponent implements OnInit, OnDestroy, AfterViewI
         this.loggerService.error(translation);
       });
     });
+  }
+
+  webhooks(contentNode: ContentNode) {
+    this.dialogRefWebhooks = this.dialog.open(ContentWebhooksComponent, {
+      data: contentNode,
+      height: '80vh',
+      width: '80vw',
+      disableClose: true
+    });
+    const dialogSub = this.dialogRefWebhooks.afterClosed()
+      .subscribe(() => {
+        this.init();
+      });
+    this.subscriptions.push(dialogSub);
   }
 }

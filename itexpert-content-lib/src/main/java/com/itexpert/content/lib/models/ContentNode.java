@@ -68,6 +68,8 @@ public class ContentNode implements Serializable, Cloneable {
 
     private String fileName;
 
+    private Object payload;
+
     List<WebhookConfiguration> webhooks;
 
     public ContentNode clone() throws CloneNotSupportedException {

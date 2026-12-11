@@ -114,8 +114,8 @@ class WebhookHelperTest {
                 "https://hooks.example.org/ssg",
                 "secret-token-123",
                 "post",
-                "SSG-CONFIG-1",
-                "nodify-ssg"
+                "nodify-ssg",
+                false
         );
 
         StepVerifier.create(webhookHelper.sendSingleWebhook(source, wh))
@@ -127,7 +127,6 @@ class WebhookHelperTest {
 
         Map<String, Object> sentPayload = capturePayload();
         assertEquals("nodify-ssg", sentPayload.get("appName"));
-        assertEquals("SSG-CONFIG-1", sentPayload.get("contentConfigurationCode"));
         assertNotNull(sentPayload.get("date"));
         assertFalse(sentPayload.get("date").toString().isBlank());
 
@@ -142,7 +141,6 @@ class WebhookHelperTest {
                 eq(true)
         );
         assertTrue(descCaptor.getValue().contains("ssg-build"));
-        assertTrue(descCaptor.getValue().contains("SSG-CONFIG-1"));
         assertTrue(descCaptor.getValue().contains("nodify-ssg"));
     }
 
@@ -156,8 +154,8 @@ class WebhookHelperTest {
                 "https://hooks.example.org/newsletter",
                 "  ",
                 null,
-                "",
-                "nodify-newsletter"
+                "nodify-newsletter",
+                false
         );
 
         StepVerifier.create(webhookHelper.sendSingleWebhook(source, wh))
@@ -197,16 +195,16 @@ class WebhookHelperTest {
                 "https://hooks.example.org/fail",
                 null,
                 "POST",
-                "CFG-FAIL",
-                "app-fail"
+                "app-fail",
+                false
         );
         WebhookConfiguration succeedingWh = new WebhookConfiguration(
                 "ok-hook",
                 "https://hooks.example.org/ok",
                 null,
                 "PUT",
-                "CFG-OK",
-                "app-ok"
+                "app-ok",
+                false
         );
         source.setWebhooks(List.of(failingWh, succeedingWh));
 

@@ -14,9 +14,7 @@
   "COPY_SUCCESS": "Copiado para a área de transferência",
   "COPY_ERROR": "Erro ao copiar",
   "FOLDER": "Diretório",
-  "TRIGGER_URL": "URI do gatilho (webhook)",
-  "TRIGGER_SECRET": "Segredo do gatilho",
-  "SSG": "Ativar geração de páginas estáticas",
+  "APPLICATION": "Aplicativo",
 
   "_NODES": "=== NÓS ===",
   "NODES": "Nós/Projetos",

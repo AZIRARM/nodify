@@ -30,9 +30,6 @@ class NodeMapperTest {
         value.setValue("test-value");
         List<Value> values = Arrays.asList(value);
         source.setValues(values);
-        source.setTriggerSecret("secret");
-        source.setTriggerUrl("http://trigger.com");
-        source.setSsg(true);
 
         com.itexpert.content.lib.models.Node result = mapper.fromEntity(source);
 
@@ -45,7 +42,6 @@ class NodeMapperTest {
         assertThat(result.getContents()).isNull();
         assertThat(result.getTriggerSecret()).isNull();
         assertThat(result.getTriggerUrl()).isNull();
-        assertThat(result.isSsg()).isTrue();
     }
 
     @Test
@@ -99,9 +95,6 @@ class NodeMapperTest {
     @Test
     void shouldMapAllIgnoredFieldsToNull() {
         Node source = new Node();
-        source.setTriggerSecret("my-secret");
-        source.setTriggerUrl("my-url");
-        source.setSsg(false);
         source.setCreationDate(123L);
         source.setModificationDate(456L);
 

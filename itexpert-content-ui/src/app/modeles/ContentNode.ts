@@ -4,7 +4,7 @@ import { Rule } from "./Rule";
 import { ContentFile } from "./ContentFile";
 import { Translation } from "./Translation";
 import { LockInfo } from "./LockInfo";
-import { NewsletterContent } from "./NewsletterContent";
+import { WebhookConfiguration } from "./WebhookConfiguration";
 
 export class ContentNode {
 
@@ -61,4 +61,6 @@ export class ContentNode {
   public folder: string;
 
   public fileName: string;
+
+  public webhooks: WebhookConfiguration[];
 }

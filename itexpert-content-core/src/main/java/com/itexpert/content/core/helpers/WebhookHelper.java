@@ -50,12 +50,11 @@ public class WebhookHelper {
                 .flatMap(wh -> sendSingleWebhook(model, wh)
                         .onErrorResume(ex -> {
                             log.warn(
-                                    "Webhook execution failed name={} appName={} url={} method={} contentConfigurationCode={} sourceContentCode={}: {}",
+                                    "Webhook execution failed name={} appName={} url={} method={} contentConfigurationCode={} : {}",
                                     wh.name(),
                                     wh.appName(),
                                     wh.url(),
                                     wh.normalizedMethod(),
-                                    resolveContentConfigurationCode(model, wh),
                                     model.getCode(),
                                     ex.getMessage()
                             );
@@ -65,12 +64,6 @@ public class WebhookHelper {
                 .then(Mono.just(model));
     }
 
-    private String resolveContentConfigurationCode(ContentNode sourceModel, WebhookConfiguration wh) {
-        if (wh.contentCode() != null && !wh.contentCode().isBlank()) {
-            return wh.contentCode().trim();
-        }
-        return sourceModel.getCode();
-    }
 
     private String resolveAppName(WebhookConfiguration wh) {
         if (wh.appName() != null && !wh.appName().isBlank()) {
@@ -83,7 +76,7 @@ public class WebhookHelper {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("appName", resolveAppName(wh));
         payload.put("date", Instant.now().toString());
-        payload.put("contentConfigurationCode", resolveContentConfigurationCode(sourceModel, wh));
+        payload.put("contentConfigurationCode", sourceModel.getCode()   );
         return payload;
     }
 

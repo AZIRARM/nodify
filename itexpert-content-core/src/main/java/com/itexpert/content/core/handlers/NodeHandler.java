@@ -183,25 +183,6 @@ public class NodeHandler {
                 .map(nodeMapper::fromEntity);
     }
 
-    public Mono<Node> setPublicationStatus(Node node) {
-        return this.nodeRepository.findByCodeAndStatus(node.getCode(), StatusEnum.PUBLISHED.name())
-                .map(entity -> {
-                    if (Objects.equals(entity.getModificationDate(), node.getModificationDate())) {
-                        node.setPublicationStatus(StatusEnum.PUBLISHED.name());
-                    } else {
-                        node.setPublicationStatus(StatusEnum.SNAPSHOT.name());
-                    }
-                    return node;
-                })
-                .switchIfEmpty(Mono.just(node))
-                .map(model -> {
-                    if (ObjectUtils.isEmpty(model.getPublicationStatus())) {
-                        model.setPublicationStatus(StatusEnum.NEW.name());
-                    }
-                    return model;
-                });
-    }
-
     public Flux<Node> findByCodeParent(String code) {
         return nodeRepository.findByCodeParent(code).map(nodeMapper::fromEntity);
     }

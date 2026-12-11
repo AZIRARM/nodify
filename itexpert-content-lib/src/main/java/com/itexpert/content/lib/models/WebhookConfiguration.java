@@ -5,8 +5,8 @@ public record WebhookConfiguration(
         String url,
         String secret,
         String method,
-        String contentCode,
-        String appName
+        String appName,
+        boolean watchData
 ) {
     public String normalizedMethod() {
         if (method == null || method.isBlank()) {

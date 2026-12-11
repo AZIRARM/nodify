@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder;
 import com.itexpert.content.core.handlers.ContentNodeHandler;
 import com.itexpert.content.core.handlers.NodeHandler;
 import com.itexpert.content.core.helpers.RenameContentNodeCodesHelper;
+import com.itexpert.content.core.helpers.StatusHelper;
 import com.itexpert.content.core.models.ContentNodePayload;
 import com.itexpert.content.core.models.auth.RoleEnum;
 import com.itexpert.content.core.utils.auth.SecurityUtils;
@@ -32,39 +33,40 @@ public class ContentNodeEndPoint {
     private final ContentNodeHandler contentNodeHandler;
     private final NodeHandler nodeHandler;
     private final RenameContentNodeCodesHelper renameContentNodeCodesHelper;
+    private final StatusHelper statusHelper;
 
     @GetMapping("/")
     public Flux<ContentNode> findAll() {
         return contentNodeHandler.findAll()
-                .flatMap(contentNodeHandler::setPublicationStatus)
+                .flatMap(statusHelper::setPublicationStatus)
                 .sort((content1, content2) -> Boolean.compare(content2.isFavorite(), content1.isFavorite()));
     }
 
     @GetMapping("/status/{status}")
     public Flux<ContentNode> findAllByStatus(@PathVariable String status) {
         return contentNodeHandler.findAllByStatus(status)
-                .flatMap(contentNodeHandler::setPublicationStatus)
+                .flatMap(statusHelper::setPublicationStatus)
                 .sort((content1, content2) -> Boolean.compare(content2.isFavorite(), content1.isFavorite()));
     }
 
     @GetMapping(value = "/code/{code}")
     public Flux<ContentNode> findAllByCode(@PathVariable String code) {
         return contentNodeHandler.findAllByCode(code)
-                .flatMap(contentNodeHandler::setPublicationStatus)
+                .flatMap(statusHelper::setPublicationStatus)
                 .sort((content1, content2) -> Boolean.compare(content2.isFavorite(), content1.isFavorite()));
     }
 
     @GetMapping(value = "/node/code/{code}/status/{status}")
     public Flux<ContentNode> findByNodeCodeAndStatus(@PathVariable String code, @PathVariable String status) {
         return contentNodeHandler.findByNodeCodeAndStatus(code, status)
-                .flatMap(contentNodeHandler::setPublicationStatus)
+                .flatMap(statusHelper::setPublicationStatus)
                 .sort((content1, content2) -> Boolean.compare(content2.isFavorite(), content1.isFavorite()));
     }
 
     @GetMapping(value = "/node/code/{code}")
     public Flux<ContentNode> findAllByNodeCode(@PathVariable String code) {
         return contentNodeHandler.findAllByNodeCode(code)
-                .flatMap(contentNodeHandler::setPublicationStatus)
+                .flatMap(statusHelper::setPublicationStatus)
                 .sort((content1, content2) -> Boolean.compare(content2.isFavorite(), content1.isFavorite()));
     }
 
@@ -158,7 +160,7 @@ public class ContentNodeEndPoint {
                                 }
                                 return SecurityUtils.getUsername()
                                         .flatMap(user -> contentNodeHandler.publish(code, publish, user)
-                                                .flatMap(contentNodeHandler::setPublicationStatus))
+                                                .flatMap(statusHelper::setPublicationStatus))
                                         .map(ResponseEntity::ok);
                             });
                 });
@@ -201,7 +203,7 @@ public class ContentNodeEndPoint {
                                 }
                                 return SecurityUtils.getUsername()
                                         .flatMap(user -> contentNodeHandler.revert(code, version, user)
-                                                .flatMap(contentNodeHandler::setPublicationStatus));
+                                                .flatMap(statusHelper::setPublicationStatus));
                             });
                 });
     }
@@ -241,7 +243,7 @@ public class ContentNodeEndPoint {
                                         .flatMap(user -> {
                                             contentNode.setModifiedBy(user);
                                             return Mono.defer(() -> contentNodeHandler.save(contentNode))
-                                                    .flatMap(contentNodeHandler::setPublicationStatus)
+                                                    .flatMap(statusHelper::setPublicationStatus)
                                                     .map(ResponseEntity::ok);
                                         });
                             });
@@ -254,7 +256,7 @@ public class ContentNodeEndPoint {
                 .flatMapMany(isAdmin -> {
                     if (isAdmin) {
                         return contentNodeHandler.findAllByStatus(StatusEnum.DELETED.name())
-                                .flatMap(contentNodeHandler::setPublicationStatus)
+                                .flatMap(statusHelper::setPublicationStatus)
                                 .filter(contentNode -> (ObjectUtils.isNotEmpty(contentNode.getParentCode())
                                         && contentNode.getParentCode().equals(parent))
                                         || (ObjectUtils.isEmpty(contentNode.getParentCode())
@@ -262,7 +264,7 @@ public class ContentNodeEndPoint {
                     }
                     return SecurityUtils.getUsername()
                             .flatMapMany(username -> contentNodeHandler.findDeleted(username)
-                                    .flatMap(contentNodeHandler::setPublicationStatus)
+                                    .flatMap(statusHelper::setPublicationStatus)
                                     .filter(contentNode -> (ObjectUtils.isNotEmpty(contentNode.getParentCode())
                                             && contentNode.getParentCode().equals(parent))
                                             || (ObjectUtils.isEmpty(contentNode.getParentCode())
@@ -284,7 +286,7 @@ public class ContentNodeEndPoint {
                                     return Mono.just(new ResponseEntity<>(HttpStatus.FORBIDDEN));
                                 }
                                 return contentNodeHandler.findByCodeAndStatus(code, status)
-                                        .flatMap(contentNodeHandler::setPublicationStatus)
+                                        .flatMap(statusHelper::setPublicationStatus)
                                         .map(ResponseEntity::ok)
                                         .defaultIfEmpty(new ResponseEntity<>(HttpStatus.NOT_FOUND));
                             });
@@ -318,7 +320,7 @@ public class ContentNodeEndPoint {
                                             return content;
                                         })
                                         .flatMap(contentNodeHandler::importContentNode)
-                                        .flatMap(contentNodeHandler::setPublicationStatus)
+                                        .flatMap(statusHelper::setPublicationStatus)
                                         .map(ResponseEntity::ok)
                                         .defaultIfEmpty(new ResponseEntity<>(HttpStatus.NOT_FOUND));
                             });

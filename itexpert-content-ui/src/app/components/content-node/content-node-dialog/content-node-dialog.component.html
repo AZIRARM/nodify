@@ -60,7 +60,6 @@
     <div class="table-wrapper">
       <table mat-table [dataSource]="dataSource()" class="content-table">
 
-        <!-- Colonne Status -->
         <ng-container matColumnDef="Status">
           <th mat-header-cell *matHeaderCellDef>
             <div class="header-content">
@@ -82,7 +81,6 @@
           </td>
         </ng-container>
 
-        <!-- Colonne Type -->
         <ng-container matColumnDef="Type">
           <th mat-header-cell *matHeaderCellDef>
             <div class="header-content">
@@ -111,7 +109,6 @@
           </td>
         </ng-container>
 
-        <!-- Colonne Version -->
         <ng-container matColumnDef="Version">
           <th mat-header-cell *matHeaderCellDef>
             <div class="header-content">
@@ -129,7 +126,6 @@
           </td>
         </ng-container>
 
-        <!-- Colonne Dernière modification -->
         <ng-container matColumnDef="Last Modification">
           <th mat-header-cell *matHeaderCellDef>
             <div class="header-content">
@@ -142,7 +138,6 @@
           </td>
         </ng-container>
 
-        <!-- Colonne Modifié par -->
         <ng-container matColumnDef="Modified by">
           <th mat-header-cell *matHeaderCellDef>
             <div class="header-content">
@@ -155,7 +150,6 @@
           </td>
         </ng-container>
 
-        <!-- Colonne Traductions -->
         <ng-container matColumnDef="Translations">
           <th mat-header-cell *matHeaderCellDef>
             <div class="header-content">
@@ -173,7 +167,6 @@
           </td>
         </ng-container>
 
-        <!-- Colonne Règles -->
         <ng-container matColumnDef="Rules">
           <th mat-header-cell *matHeaderCellDef>
             <div class="header-content">
@@ -190,7 +183,6 @@
           </td>
         </ng-container>
 
-        <!-- Colonne Valeurs -->
         <ng-container matColumnDef="Values">
           <th mat-header-cell *matHeaderCellDef>
             <div class="header-content">
@@ -208,7 +200,6 @@
           </td>
         </ng-container>
 
-        <!-- Colonne Publication -->
         <ng-container matColumnDef="Publication">
           <th mat-header-cell *matHeaderCellDef>
             <div class="header-content">
@@ -222,11 +213,16 @@
                       [matTooltip]="'DEPLOY_VERSION' | translate">
                 <mat-icon>play_arrow</mat-icon>
               </button>
+              @if(element.type === 'JSON') {
+                <button mat-icon-button class="action-icon-btn" (click)="webhooks(element)"
+                        [matTooltip]="'WEBHOOKS' | translate">
+                  <mat-icon [class.text-warning]="element.webhooks?.length > 0">webhook</mat-icon>
+                </button>
+              }
             }
           </td>
         </ng-container>
 
-        <!-- Colonne Actions -->
         <ng-container matColumnDef="Actions">
           <th mat-header-cell *matHeaderCellDef>
             <div class="header-content">

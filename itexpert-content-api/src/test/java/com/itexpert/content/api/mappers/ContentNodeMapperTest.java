@@ -96,45 +96,6 @@ class ContentNodeMapperTest {
     }
 
     @Test
-    void shouldIgnoreTriggerUrl() {
-        ContentNode source = new ContentNode();
-        source.setTriggerUrl("https://trigger.com");
-        source.setType(ContentTypeEnum.HTML);
-        source.setContent("{}");
-
-        com.itexpert.content.lib.models.ContentNode result = mapper.fromEntity(source);
-
-        assertThat(result).isNotNull();
-        assertThat(result.getTriggerUrl()).isNull();
-    }
-
-    @Test
-    void shouldIgnoreTriggerSecret() {
-        ContentNode source = new ContentNode();
-        source.setTriggerSecret("secret123");
-        source.setType(ContentTypeEnum.HTML);
-        source.setContent("{}");
-
-        com.itexpert.content.lib.models.ContentNode result = mapper.fromEntity(source);
-
-        assertThat(result).isNotNull();
-        assertThat(result.getTriggerSecret()).isNull();
-    }
-
-    @Test
-    void shouldNotIgnoreSsg() {
-        ContentNode source = new ContentNode();
-        source.setSsg(true);
-        source.setType(ContentTypeEnum.HTML);
-        source.setContent("{}");
-
-        com.itexpert.content.lib.models.ContentNode result = mapper.fromEntity(source);
-
-        assertThat(result).isNotNull();
-        assertThat(result.isSsg()).isTrue();
-    }
-
-    @Test
     void shouldMapFromModelToEntity() {
         com.itexpert.content.lib.models.ContentNode source = new com.itexpert.content.lib.models.ContentNode();
         source.setCode("test-code");

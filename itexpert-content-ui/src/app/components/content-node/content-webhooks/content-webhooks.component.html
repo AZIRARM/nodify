@@ -1,0 +1,80 @@
+<div class="webhooks-dialog">
+  <div class="dialog-header">
+    <div class="header-title">
+      <mat-icon>webhook</mat-icon>
+      <span>{{ 'WEBHOOKS' | translate }} — {{ contentNode.code }}</span>
+    </div>
+
+    <div class="header-actions">
+      <button mat-mini-fab color="primary" type="button" (click)="addWebhook()" [matTooltip]="'ADD' | translate">
+        <mat-icon>add</mat-icon>
+      </button>
+      <button mat-icon-button type="button" (click)="close()">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <div mat-dialog-content class="dialog-content">
+    @if (webhooks().length === 0) {
+      <div class="empty-state">
+        <mat-icon>webhook</mat-icon>
+        <p>{{ 'NO_WEBHOOKS' | translate }}</p>
+      </div>
+    }
+
+    @for (wh of webhooks(); track $index; let i = $index) {
+      <div class="webhook-card">
+        <div class="webhook-grid">
+          <mat-form-field appearance="outline" class="grid-item">
+            <mat-label>{{ 'NAME' | translate }}</mat-label>
+            <input matInput [(ngModel)]="wh.name" [name]="'name_' + i">
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="grid-item">
+            <mat-label>{{ 'APPLICATION' | translate }}</mat-label>
+            <input matInput [(ngModel)]="wh.appName" [name]="'appName_' + i">
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="grid-item">
+            <mat-label>{{ 'METHOD' | translate }}</mat-label>
+            <mat-select [(ngModel)]="wh.method" [name]="'method_' + i">
+              @for (m of methods; track m) {
+                <mat-option [value]="m">{{ m }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="grid-item grid-span-2">
+            <mat-label>{{ 'URL' | translate }}</mat-label>
+            <input matInput [(ngModel)]="wh.url" [name]="'url_' + i">
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="grid-item grid-span-2">
+            <mat-label>{{ 'SECRET' | translate }}</mat-label>
+            <input matInput type="password" [(ngModel)]="wh.secret" [name]="'secret_' + i">
+          </mat-form-field>
+
+          <mat-slide-toggle [(ngModel)]="wh.watchData" [name]="'watchData_' + i" class="grid-item">
+            {{ 'WATCH_DATA' | translate }}
+          </mat-slide-toggle>
+
+          <div class="delete-action">
+            <button mat-icon-button color="warn" type="button" (click)="removeWebhook(i)"
+                    [matTooltip]="'DELETE' | translate">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+
+  <div mat-dialog-actions align="end" class="dialog-footer">
+    <button mat-button type="button" (click)="close()">{{ 'CANCEL' | translate }}</button>
+    <button mat-flat-button color="primary" type="button" (click)="save()"
+            [disabled]="!canSave()">
+      {{ 'SAVE' | translate }}
+    </button>
+  </div>
+</div>

@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import com.itexpert.content.core.handlers.NodeHandler;
 import com.itexpert.content.core.handlers.UserHandler;
+import com.itexpert.content.core.helpers.StatusHelper;
 import com.itexpert.content.core.models.TreeNode;
 import com.itexpert.content.core.models.auth.RoleEnum;
 import com.itexpert.content.core.utils.auth.SecurityUtils;
@@ -37,6 +38,7 @@ public class NodeEndPoint {
 
     private final NodeHandler nodeHandler;
     private final UserHandler userHandler;
+    private final StatusHelper statusHelper;
 
     @GetMapping("/")
     public Flux<Node> findAll() {
@@ -46,7 +48,7 @@ public class NodeEndPoint {
                         return Flux.error(new RuntimeException("Accès refusé"));
                     }
                     return nodeHandler.findAll()
-                            .flatMap(nodeHandler::setPublicationStatus)
+                            .flatMap(statusHelper::setPublicationStatus)
                             .sort((node1, node2) -> Boolean.compare(node2.isFavorite(), node1.isFavorite()));
                 });
     }
@@ -59,7 +61,7 @@ public class NodeEndPoint {
                         return Flux.error(new RuntimeException("Accès refusé"));
                     }
                     return nodeHandler.findParentOrigin()
-                            .flatMap(nodeHandler::setPublicationStatus)
+                            .flatMap(statusHelper::setPublicationStatus)
                             .sort((node1, node2) -> Boolean.compare(node2.isFavorite(), node1.isFavorite()));
                 });
     }
@@ -75,13 +77,13 @@ public class NodeEndPoint {
                             .flatMapMany(isAdmin -> {
                                 if (isAdmin) {
                                     return nodeHandler.findAllByStatus(status)
-                                            .flatMap(nodeHandler::setPublicationStatus)
+                                            .flatMap(statusHelper::setPublicationStatus)
                                             .sort((node1, node2) -> Boolean.compare(node2.isFavorite(),
                                                     node1.isFavorite()));
                                 }
                                 return SecurityUtils.getUsername()
                                         .flatMapMany(username -> nodeHandler.findAllByStatusAndUser(status, username)
-                                                .flatMap(nodeHandler::setPublicationStatus)
+                                                .flatMap(statusHelper::setPublicationStatus)
                                                 .sort((node1, node2) -> Boolean.compare(node2.isFavorite(),
                                                         node1.isFavorite())));
                             });
@@ -96,7 +98,7 @@ public class NodeEndPoint {
                         return Flux.error(new RuntimeException("Accès refusé"));
                     }
                     return nodeHandler.findAllByStatus(StatusEnum.PUBLISHED.name())
-                            .flatMap(nodeHandler::setPublicationStatus);
+                            .flatMap(statusHelper::setPublicationStatus);
                 });
     }
 
@@ -111,7 +113,7 @@ public class NodeEndPoint {
                             .flatMapMany(isAdmin -> {
                                 if (isAdmin) {
                                     return nodeHandler.findAllByStatus(StatusEnum.DELETED.name())
-                                            .flatMap(nodeHandler::setPublicationStatus)
+                                            .flatMap(statusHelper::setPublicationStatus)
                                             .filter(node -> (ObjectUtils.isNotEmpty(node.getParentCode())
                                                     && node.getParentCode().equals(parent))
                                                     || (ObjectUtils.isEmpty(node.getParentCode())
@@ -119,7 +121,7 @@ public class NodeEndPoint {
                                 }
                                 return SecurityUtils.getUsername()
                                         .flatMapMany(username -> nodeHandler.findDeleted(username)
-                                                .flatMap(nodeHandler::setPublicationStatus)
+                                                .flatMap(statusHelper::setPublicationStatus)
                                                 .filter(node -> (ObjectUtils.isNotEmpty(node.getParentCode())
                                                         && node.getParentCode().equals(parent))
                                                         || (ObjectUtils.isEmpty(node.getParentCode())
@@ -136,7 +138,7 @@ public class NodeEndPoint {
                         return Mono.just(new ResponseEntity<>(HttpStatus.FORBIDDEN));
                     }
                     return nodeHandler.findByCodeAndStatus(code, status)
-                            .flatMap(nodeHandler::setPublicationStatus)
+                            .flatMap(statusHelper::setPublicationStatus)
                             .map(ResponseEntity::ok)
                             .defaultIfEmpty(new ResponseEntity<>(HttpStatus.NOT_FOUND));
                 });
@@ -150,7 +152,7 @@ public class NodeEndPoint {
                         return Flux.error(new RuntimeException("Accès refusé"));
                     }
                     return nodeHandler.findByCode(code)
-                            .flatMap(nodeHandler::setPublicationStatus);
+                            .flatMap(statusHelper::setPublicationStatus);
                 });
     }
 
@@ -286,7 +288,7 @@ public class NodeEndPoint {
     private Mono<ResponseEntity<Node>> proceedToPublish(String code) {
         return SecurityUtils.getUsername()
                 .flatMap(user -> nodeHandler.publish(code, user)
-                        .flatMap(nodeHandler::setPublicationStatus))
+                        .flatMap(statusHelper::setPublicationStatus))
                 .map(ResponseEntity::ok);
     }
 
@@ -301,13 +303,13 @@ public class NodeEndPoint {
                             .flatMapMany(isAdmin -> {
                                 if (isAdmin) {
                                     return nodeHandler.findParentsNodesByStatus(status)
-                                            .flatMap(nodeHandler::setPublicationStatus)
+                                            .flatMap(statusHelper::setPublicationStatus)
                                             .sort((node1, node2) -> Boolean.compare(node2.isFavorite(),
                                                     node1.isFavorite()));
                                 }
                                 return SecurityUtils.getUsername()
                                         .flatMapMany(username -> nodeHandler.findParentsNodesByStatus(status, username)
-                                                .flatMap(nodeHandler::setPublicationStatus)
+                                                .flatMap(statusHelper::setPublicationStatus)
                                                 .sort((node1, node2) -> Boolean.compare(node2.isFavorite(),
                                                         node1.isFavorite())));
                             });
@@ -322,7 +324,7 @@ public class NodeEndPoint {
                         return Flux.error(new RuntimeException("Accès refusé"));
                     }
                     return nodeHandler.findAllChildren(code)
-                            .flatMap(nodeHandler::setPublicationStatus);
+                            .flatMap(statusHelper::setPublicationStatus);
                 });
     }
 
@@ -334,7 +336,7 @@ public class NodeEndPoint {
                         return Flux.error(new RuntimeException("Accès refusé"));
                     }
                     return nodeHandler.findByCodeParent(code)
-                            .flatMap(nodeHandler::setPublicationStatus);
+                            .flatMap(statusHelper::setPublicationStatus);
                 });
     }
 
@@ -346,7 +348,7 @@ public class NodeEndPoint {
                         return Flux.error(new RuntimeException("Accès refusé"));
                     }
                     return nodeHandler.findChildrenByCodeAndStatus(code, status)
-                            .flatMap(nodeHandler::setPublicationStatus);
+                            .flatMap(statusHelper::setPublicationStatus);
                 });
     }
 
@@ -376,7 +378,7 @@ public class NodeEndPoint {
     private Mono<ResponseEntity<Node>> proceedToRevert(String code, String version) {
         return SecurityUtils.getUsername()
                 .flatMap(user -> nodeHandler.revert(code, version, user)
-                        .flatMap(nodeHandler::setPublicationStatus))
+                        .flatMap(statusHelper::setPublicationStatus))
                 .map(ResponseEntity::ok);
     }
 
@@ -408,7 +410,7 @@ public class NodeEndPoint {
                 .flatMap(user -> {
                     node.setModifiedBy(user);
                     return nodeHandler.save(node)
-                            .flatMap(nodeHandler::setPublicationStatus)
+                            .flatMap(statusHelper::setPublicationStatus)
                             .map(ResponseEntity::ok);
                 });
     }
@@ -449,7 +451,7 @@ public class NodeEndPoint {
     @PostMapping(value = "/import")
     public Mono<ResponseEntity<Node>> importNode(@RequestBody Node node) {
         return nodeHandler.importNode(node)
-                .flatMap(nodeHandler::setPublicationStatus)
+                .flatMap(statusHelper::setPublicationStatus)
                 .map(ResponseEntity::ok)
                 .defaultIfEmpty(new ResponseEntity<>(HttpStatus.NOT_FOUND));
     }
@@ -459,7 +461,7 @@ public class NodeEndPoint {
             @RequestParam(name = "nodeParentCode", required = false) String nodeParentCode,
             @RequestParam(name = "fromFile", required = false, defaultValue = "true") Boolean fromFile) {
         return nodeHandler.importNodes(nodes, nodeParentCode, fromFile)
-                .flatMap(nodeHandler::setPublicationStatus);
+                .flatMap(statusHelper::setPublicationStatus);
     }
 
     @GetMapping(value = "/code/{code}/haveChilds")
@@ -511,7 +513,7 @@ public class NodeEndPoint {
                                         return this.nodeHandler.importNodes(nodes, environmentCode, false);
                                     })
                                     .flatMap(this::removeStatusSnaphotFromContents)
-                                    .flatMap(nodeHandler::setPublicationStatus)
+                                    .flatMap(statusHelper::setPublicationStatus)
                                     .flatMap(node -> this.nodeHandler.notify(node, NotificationEnum.IMPORT))
                                     .filter(node -> node.getParentCode().equals(environmentCode))
                                     .flatMap(node -> this.nodeHandler

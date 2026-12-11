@@ -10,8 +10,6 @@ public interface NodeMapper {
     @Mapping(source = "modificationDate", target = "modificationDate")
     @Mapping(source = "values", target = "values")
     @Mapping(target = "contents", ignore = true)
-    @Mapping(target = "triggerSecret", ignore = true)
-    @Mapping(target = "triggerUrl", ignore = true)
     Node fromEntity(com.itexpert.content.lib.entities.Node source);
 
     @Mapping(source = "creationDate", target = "creationDate")

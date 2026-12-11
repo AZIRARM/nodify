@@ -2,6 +2,7 @@ package com.itexpert.content.core.endpoints;
 
 import com.itexpert.content.core.handlers.NodeHandler;
 import com.itexpert.content.core.handlers.UserHandler;
+import com.itexpert.content.core.helpers.StatusHelper;
 import com.itexpert.content.core.models.TreeNode;
 import com.itexpert.content.core.models.auth.RoleEnum;
 import com.itexpert.content.core.utils.auth.SecurityUtils;
@@ -39,6 +40,9 @@ class NodeEndPointTest {
 
         @Mock
         private NodeHandler nodeHandler;
+
+        @Mock
+        private StatusHelper statusHelper;
 
         @Mock
         private UserHandler userHandler;
@@ -95,7 +99,7 @@ class NodeEndPointTest {
                                 securityUtils.when(() -> SecurityUtils.hasAnyRole(any(), any(), any()))
                                                 .thenReturn(Mono.just(true));
                                 when(nodeHandler.findAll()).thenReturn(Flux.just(sampleNode, sampleNode2));
-                                when(nodeHandler.setPublicationStatus(any(Node.class)))
+                                when(statusHelper.setPublicationStatus(any(Node.class)))
                                                 .thenReturn(Mono.just(sampleNode))
                                                 .thenReturn(Mono.just(sampleNode2));
 
@@ -105,7 +109,7 @@ class NodeEndPointTest {
                                                 .expectNextCount(2)
                                                 .verifyComplete();
 
-                                verify(nodeHandler, times(2)).setPublicationStatus(any(Node.class));
+                                verify(statusHelper, times(2)).setPublicationStatus(any(Node.class));
                         }
                 }
 
@@ -134,7 +138,7 @@ class NodeEndPointTest {
                                 securityUtils.when(() -> SecurityUtils.hasAnyRole(any(), any(), any()))
                                                 .thenReturn(Mono.just(true));
                                 when(nodeHandler.findParentOrigin()).thenReturn(Flux.just(sampleNode));
-                                when(nodeHandler.setPublicationStatus(any(Node.class)))
+                                when(statusHelper.setPublicationStatus(any(Node.class)))
                                                 .thenReturn(Mono.just(sampleNode));
 
                                 Flux<Node> result = nodeEndPoint.findParentOrigin();
@@ -158,7 +162,7 @@ class NodeEndPointTest {
                                                 .thenReturn(Mono.just(true));
                                 when(nodeHandler.findAllByStatus(StatusEnum.PUBLISHED.name()))
                                                 .thenReturn(Flux.just(sampleNode));
-                                when(nodeHandler.setPublicationStatus(any(Node.class)))
+                                when(statusHelper.setPublicationStatus(any(Node.class)))
                                                 .thenReturn(Mono.just(sampleNode));
 
                                 Flux<Node> result = nodeEndPoint.findAllByStatus(StatusEnum.PUBLISHED.name());
@@ -181,7 +185,7 @@ class NodeEndPointTest {
                                 when(nodeHandler.findAllByStatusAndUser(eq(StatusEnum.PUBLISHED.name()),
                                                 eq("test-user")))
                                                 .thenReturn(Flux.just(sampleNode));
-                                when(nodeHandler.setPublicationStatus(any(Node.class)))
+                                when(statusHelper.setPublicationStatus(any(Node.class)))
                                                 .thenReturn(Mono.just(sampleNode));
 
                                 Flux<Node> result = nodeEndPoint.findAllByStatus(StatusEnum.PUBLISHED.name());
@@ -203,7 +207,7 @@ class NodeEndPointTest {
                                                 .thenReturn(Mono.just(true));
                                 when(nodeHandler.findAllByStatus(StatusEnum.PUBLISHED.name()))
                                                 .thenReturn(Flux.just(sampleNode));
-                                when(nodeHandler.setPublicationStatus(any(Node.class)))
+                                when(statusHelper.setPublicationStatus(any(Node.class)))
                                                 .thenReturn(Mono.just(sampleNode));
 
                                 Flux<Node> result = nodeEndPoint.published();
@@ -228,7 +232,7 @@ class NodeEndPointTest {
                                                 .thenReturn(Mono.just(true));
                                 when(nodeHandler.findAllByStatus(StatusEnum.DELETED.name()))
                                                 .thenReturn(Flux.just(sampleNode));
-                                when(nodeHandler.setPublicationStatus(any(Node.class)))
+                                when(statusHelper.setPublicationStatus(any(Node.class)))
                                                 .thenReturn(Mono.just(sampleNode));
 
                                 Flux<Node> result = nodeEndPoint.getDeleted("parent-node");
@@ -261,7 +265,7 @@ class NodeEndPointTest {
                                                 .thenReturn(Mono.just("test-user"));
                                 when(nodeHandler.findDeleted("test-user"))
                                                 .thenReturn(Flux.just(deletedNodeWithoutParent));
-                                when(nodeHandler.setPublicationStatus(any(Node.class)))
+                                when(statusHelper.setPublicationStatus(any(Node.class)))
                                                 .thenReturn(Mono.just(deletedNodeWithoutParent));
 
                                 Flux<Node> result = nodeEndPoint.getDeleted(null);
@@ -285,7 +289,7 @@ class NodeEndPointTest {
                                                 .thenReturn(Mono.just(true));
                                 when(nodeHandler.findByCodeAndStatus("test-node", StatusEnum.PUBLISHED.name()))
                                                 .thenReturn(Mono.just(sampleNode));
-                                when(nodeHandler.setPublicationStatus(any(Node.class)))
+                                when(statusHelper.setPublicationStatus(any(Node.class)))
                                                 .thenReturn(Mono.just(sampleNode));
 
                                 Mono<ResponseEntity<Node>> result = nodeEndPoint.findByCodeAndStatus("test-node",
@@ -478,7 +482,7 @@ class NodeEndPointTest {
                                                 .thenReturn(Mono.just("test-user"));
                                 when(nodeHandler.publish("test-node", "test-user"))
                                                 .thenReturn(Mono.just(sampleNode));
-                                when(nodeHandler.setPublicationStatus(any(Node.class)))
+                                when(statusHelper.setPublicationStatus(any(Node.class)))
                                                 .thenReturn(Mono.just(sampleNode));
 
                                 Mono<ResponseEntity<Node>> result = nodeEndPoint.publish("test-node");
@@ -508,7 +512,7 @@ class NodeEndPointTest {
                                                 .thenReturn(Mono.just("admin-user"));
                                 when(nodeHandler.save(any(Node.class)))
                                                 .thenReturn(Mono.just(sampleNode));
-                                when(nodeHandler.setPublicationStatus(any(Node.class)))
+                                when(statusHelper.setPublicationStatus(any(Node.class)))
                                                 .thenReturn(Mono.just(sampleNode));
 
                                 Mono<ResponseEntity<Node>> result = nodeEndPoint.save(sampleNode);
@@ -560,7 +564,7 @@ class NodeEndPointTest {
                 void importNode_ShouldImportNode() {
                         when(nodeHandler.importNode(any(Node.class)))
                                         .thenReturn(Mono.just(sampleNode));
-                        when(nodeHandler.setPublicationStatus(any(Node.class))).thenReturn(Mono.just(sampleNode));
+                        when(statusHelper.setPublicationStatus(any(Node.class))).thenReturn(Mono.just(sampleNode));
 
                         Mono<ResponseEntity<Node>> result = nodeEndPoint.importNode(sampleNode);
 
@@ -578,7 +582,7 @@ class NodeEndPointTest {
 
                         when(nodeHandler.importNodes(eq(nodes), isNull(), eq(true)))
                                         .thenReturn(Flux.just(sampleNode, sampleNode2));
-                        when(nodeHandler.setPublicationStatus(any(Node.class)))
+                        when(statusHelper.setPublicationStatus(any(Node.class)))
                                         .thenReturn(Mono.just(sampleNode))
                                         .thenReturn(Mono.just(sampleNode2));
 
@@ -660,7 +664,7 @@ class NodeEndPointTest {
                                                 .thenReturn(Mono.just(exportData));
                                 when(nodeHandler.importNodes(anyList(), eq("env-code"), eq(false)))
                                                 .thenReturn(Flux.just(importedNode));
-                                when(nodeHandler.setPublicationStatus(any(Node.class)))
+                                when(statusHelper.setPublicationStatus(any(Node.class)))
                                                 .thenReturn(Mono.just(importedNode));
                                 when(nodeHandler.notify(any(Node.class), eq(NotificationEnum.IMPORT)))
                                                 .thenReturn(Mono.just(importedNode));
@@ -811,7 +815,7 @@ class NodeEndPointTest {
                                                 .thenReturn(Mono.just(true));
                                 when(nodeHandler.findByCodeParent("parent-node"))
                                                 .thenReturn(Flux.just(sampleNode, sampleNode2));
-                                when(nodeHandler.setPublicationStatus(any(Node.class)))
+                                when(statusHelper.setPublicationStatus(any(Node.class)))
                                                 .thenReturn(Mono.just(sampleNode))
                                                 .thenReturn(Mono.just(sampleNode2));
 
@@ -834,7 +838,7 @@ class NodeEndPointTest {
                                                 .thenReturn(Mono.just(true));
                                 when(nodeHandler.findAllChildren("parent-node"))
                                                 .thenReturn(Flux.just(sampleNode, sampleNode2));
-                                when(nodeHandler.setPublicationStatus(any(Node.class)))
+                                when(statusHelper.setPublicationStatus(any(Node.class)))
                                                 .thenReturn(Mono.just(sampleNode))
                                                 .thenReturn(Mono.just(sampleNode2));
 
@@ -859,7 +863,7 @@ class NodeEndPointTest {
                                                 .thenReturn(Mono.just(true));
                                 when(nodeHandler.findParentsNodesByStatus(StatusEnum.PUBLISHED.name()))
                                                 .thenReturn(Flux.just(sampleNode));
-                                when(nodeHandler.setPublicationStatus(any(Node.class)))
+                                when(statusHelper.setPublicationStatus(any(Node.class)))
                                                 .thenReturn(Mono.just(sampleNode));
 
                                 Flux<Node> result = nodeEndPoint.findParentsNodesByStatus(StatusEnum.PUBLISHED.name());
@@ -886,7 +890,7 @@ class NodeEndPointTest {
                                                 .thenReturn(Mono.just("test-user"));
                                 when(nodeHandler.revert("test-node", "2.0", "test-user"))
                                                 .thenReturn(Mono.just(sampleNode));
-                                when(nodeHandler.setPublicationStatus(any(Node.class)))
+                                when(statusHelper.setPublicationStatus(any(Node.class)))
                                                 .thenReturn(Mono.just(sampleNode));
 
                                 Mono<ResponseEntity<Node>> result = nodeEndPoint.revert("test-node", "2.0");
@@ -912,7 +916,7 @@ class NodeEndPointTest {
                                 when(nodeHandler.findChildrenByCodeAndStatus("parent-node",
                                                 StatusEnum.PUBLISHED.name()))
                                                 .thenReturn(Flux.just(sampleNode));
-                                when(nodeHandler.setPublicationStatus(any(Node.class)))
+                                when(statusHelper.setPublicationStatus(any(Node.class)))
                                                 .thenReturn(Mono.just(sampleNode));
 
                                 Flux<Node> result = nodeEndPoint.findChildrenByCodeAndStatus("parent-node",
@@ -935,7 +939,7 @@ class NodeEndPointTest {
                                                 .thenReturn(Mono.just(true));
                                 when(nodeHandler.findByCode("test-node"))
                                                 .thenReturn(Flux.just(sampleNode));
-                                when(nodeHandler.setPublicationStatus(any(Node.class)))
+                                when(statusHelper.setPublicationStatus(any(Node.class)))
                                                 .thenReturn(Mono.just(sampleNode));
 
                                 Flux<Node> result = nodeEndPoint.findByCode("test-node");
