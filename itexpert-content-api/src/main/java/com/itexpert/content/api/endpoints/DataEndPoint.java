@@ -30,7 +30,7 @@ public class DataEndPoint {
         summary = "Find Data by content code",
         description = "Retrieves Data objects associated with a content code, optionally filtered by key or name."
     )
-    @GetMapping(value = "/contents/{code}")
+    @GetMapping(value = "/content-node/{code}")
     public Flux<Data> findByContentCode(
             @Parameter(description = "The content code")
             @PathVariable String code,
@@ -66,7 +66,7 @@ public class DataEndPoint {
         summary = "Count data by content code",
         description = "Returns the number of data entries associated with the given content code."
     )
-    @GetMapping("/content-code/{code}/count")
+    @GetMapping("/content-node/{code}/count")
     public Mono<Long> countByContentCode(
             @Parameter(description = "The content code")
             @PathVariable String code) {
@@ -87,7 +87,7 @@ public class DataEndPoint {
         summary = "Count Data by content code and type",
         description = "Returns the number of data entries matching the given content code and data type."
     )
-    @GetMapping("/content-code/{code}/type/{dataType}/count")
+    @GetMapping("/content-node/{code}/type/{dataType}/count")
     public Mono<Long> countByContentCodeAndDataType(
             @Parameter(description = "The content code")
             @PathVariable String code,
@@ -102,7 +102,7 @@ public class DataEndPoint {
         summary = "Count Data by content code and user",
         description = "Returns the number of data entries matching the given content code and user."
     )
-    @GetMapping("/content-code/{code}/user/{user}/count")
+    @GetMapping("/content-node/{code}/user/{user}/count")
     public Mono<Long> countByContentCodeAndUser(
             @Parameter(description = "The content code")
             @PathVariable String code,
@@ -219,7 +219,7 @@ public class DataEndPoint {
         summary = "Search Data by keyword",
         description = "Searches for Data objects where the name, value, or key match the given keyword."
     )
-    @GetMapping(value = "/contentCode/{code}/search")
+    @GetMapping(value = "/content-node/{code}/search")
     public Flux<Data> searchByKeyword(
             @Parameter(description = "The content code")
             @PathVariable String code,
@@ -275,7 +275,7 @@ public class DataEndPoint {
         summary = "Delete Data by content code",
         description = "Deletes all Data objects associated with the given content code."
     )
-    @DeleteMapping(value = "/contentCode/{code}")
+    @DeleteMapping(value = "/content-node{code}")
     public Mono<ResponseEntity<Boolean>> deleteAllByContentNodeCode(
             @Parameter(description = "The content code")
             @PathVariable String code) {
@@ -291,7 +291,7 @@ public class DataEndPoint {
         summary = "Delete Data by content code and key",
         description = "Deletes a Data object based on its unique key and content code."
     )
-    @DeleteMapping(value = "/contents/{code}/key/{key}")
+    @DeleteMapping(value = "/content-node/{code}/key/{key}")
     public Mono<ResponseEntity<Boolean>> deleteByContentCodeAndKey(
             @Parameter(description = "The content code")
             @PathVariable String code,

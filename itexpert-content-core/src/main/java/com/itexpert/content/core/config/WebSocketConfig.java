@@ -32,7 +32,7 @@ public class WebSocketConfig {
 
         map.put("/ws/notifications", notificationSocketHandler);
         map.put("/ws/owner/**", lockOwnerSocketHandler);
-        map.put("/ws/datas/contentCode/**", datasSocketHandler);
+        map.put("/ws/datas/contents-node/**", datasSocketHandler);
         map.put("/ws/lock-contents/**", lockContentSocketHandler);
         map.put("/ws/contents/**", contentNodeSocketHandler);
         map.put("/ws/nodes/**", nodeSocketHandler);

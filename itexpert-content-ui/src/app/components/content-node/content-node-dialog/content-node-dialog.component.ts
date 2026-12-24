@@ -15,7 +15,7 @@ import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from "@angular/material/dial
 import { ContentNodeService } from "../../../services/ContentNodeService";
 import { ContentNode } from "../../../modeles/ContentNode";
 import { ValidationDialogComponent } from "../../commons/validation-dialog/validation-dialog.component";
-import {MatTable, MatTableDataSource} from "@angular/material/table";
+import { MatTable, MatTableDataSource } from "@angular/material/table";
 import { User } from "../../../modeles/User";
 import { LoggerService } from "../../../services/LoggerService";
 import { NodeRulesConditionsDialogComponent } from "../../commons/node-rules-conditions-dialog/node-rules-conditions-dialog.component";
@@ -52,7 +52,6 @@ export class ContentNodeDialogComponent implements OnInit, OnDestroy, AfterViewI
   dataSource: WritableSignal<MatTableDataSource<ContentNode>> = signal(new MatTableDataSource<ContentNode>([]));
   totalDeleteds: WritableSignal<number> = signal(0);
 
-
   dialogRefPublish: MatDialogRef<ValidationDialogComponent>;
   dialogRefValues: MatDialogRef<ValuesDialogComponent>;
   dialogRefRules: MatDialogRef<NodeRulesConditionsDialogComponent>;
@@ -63,8 +62,6 @@ export class ContentNodeDialogComponent implements OnInit, OnDestroy, AfterViewI
   dialogRefDatas: MatDialogRef<ContentDatasComponent>;
   dialogRefCode: MatDialogRef<ContentCodeComponent>;
   dialogRefWebhooks: MatDialogRef<ContentWebhooksComponent>;
-
-
 
   private lockRefreshSub?: Subscription;
   private subscriptions: Subscription[] = [];
@@ -116,7 +113,6 @@ export class ContentNodeDialogComponent implements OnInit, OnDestroy, AfterViewI
       this.lockRefreshSub.unsubscribe();
     }
 
-    // 🟢 UNE SEULE CONNEXION WEBSOCKET POUR TOUS LES LOCKS
     this.lockRefreshSub = this.lockService.handleAllLocks().subscribe((locksList: any[]) => {
       contents.forEach((content: ContentNode) => {
         const lockData = locksList.find((lock: any) => lock.resourceCode === content.code);
@@ -129,7 +125,6 @@ export class ContentNodeDialogComponent implements OnInit, OnDestroy, AfterViewI
             resourceCode: lockData.resourceCode
           };
         } else {
-          // 🟢 QUAND LE LOCK EST LIBÉRÉ, CRÉER UN LockInfo VIDE
           content.lockInfo = {
             owner: null,
             mine: false,
@@ -139,7 +134,6 @@ export class ContentNodeDialogComponent implements OnInit, OnDestroy, AfterViewI
         }
       });
 
-      // 🟢 FORCER LA MISE À JOUR DU TABLEAU
       this.updateDataSource();
       if (this.table) {
         this.table.renderRows();
@@ -156,7 +150,6 @@ export class ContentNodeDialogComponent implements OnInit, OnDestroy, AfterViewI
   }
 
   init() {
-
     this.currentContent = null as any;
     this.mapDatas.set(new Map());
 
@@ -165,7 +158,6 @@ export class ContentNodeDialogComponent implements OnInit, OnDestroy, AfterViewI
         this.toast.error('Request failed with error');
         return of([]);
       }),
-
     ).subscribe((response: any) => {
       this.fetchDatas(response);
       this.initLocks(response);
@@ -173,10 +165,11 @@ export class ContentNodeDialogComponent implements OnInit, OnDestroy, AfterViewI
       response = response.sort((a: any, b: any) => {
         if (a.favorite && !b.favorite) return -1;
         if (!a.favorite && b.favorite) return 1;
-        return a.code.localeCompare(b.code);
+        return (a.code ?? '').localeCompare(b.code ?? '');
       });
 
-      this.dataSource.set(new MatTableDataSource<ContentNode>(response));
+      const ds = new MatTableDataSource<ContentNode>(response);
+      this.dataSource.set(ds);
       this.initEnvironments();
     });
     this.subscriptions.push(contentSub);
@@ -330,11 +323,6 @@ export class ContentNodeDialogComponent implements OnInit, OnDestroy, AfterViewI
     this.currentContent.type = this.type;
     this.currentContent.snapshot = true;
     this.currentContent.parentCode = this.node.code;
-    if (this.currentContent && !this.currentContent.id) {
-      this.currentContent.code = this.type.replace(/[\W_]+/g, "_").toUpperCase() + '-'
-        + (this.node.parentCode ? this.node.parentCode.split("-")[0] + '-' : this.node.code.split("-")[0] + '-')
-        + (new Date()).getTime();
-    }
     this.update(this.currentContent);
   }
 
@@ -388,7 +376,6 @@ export class ContentNodeDialogComponent implements OnInit, OnDestroy, AfterViewI
           })
         );
       }),
-
     ).subscribe((trad: string) => {
       this.loggerService.success(trad);
       this.init();
@@ -478,7 +465,7 @@ export class ContentNodeDialogComponent implements OnInit, OnDestroy, AfterViewI
   }
 
   view(element: ContentNode) {
-    window.open(Env.EXPERT_CONTENT_API_URL + "/contents/code/"
+    window.open(Env.EXPERT_CONTENT_API_URL + "/contents-node/code/"
       + element.code
       + ((element.type && (element.type === 'PICTURE' || element.type === 'FILE')) ? '/file?status=' + StatusEnum.SNAPSHOT : '?payloadOnly=true&status=' + StatusEnum.SNAPSHOT), element.code);
   }
@@ -576,7 +563,6 @@ export class ContentNodeDialogComponent implements OnInit, OnDestroy, AfterViewI
       this.dataSubscriptions.push(dataSub);
     });
   }
-
 
   haveDatas(code: string): boolean {
     return this.mapDatas().get(code) ?? false;

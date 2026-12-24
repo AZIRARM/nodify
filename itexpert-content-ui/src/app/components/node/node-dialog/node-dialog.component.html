@@ -1,30 +1,29 @@
-<!-- ===== EN-TÊTE AVEC FIL D'ARIANE ===== -->
 <div class="dialog-header">
   <div class="header-content">
     <div class="header-icon">
       @if (isProject) {
-      <mat-icon class="project-icon">folder</mat-icon>
+        <mat-icon class="project-icon">folder</mat-icon>
       } @else {
-      <mat-icon class="node-icon">account_tree</mat-icon>
+        <mat-icon class="node-icon">account_tree</mat-icon>
       }
     </div>
     <div class="header-title">
       <span class="title-main">
         @if (!isCreation && isProject) {
-        {{ "PROJECT_UPDATE" | translate }}
+          {{ "PROJECT_UPDATE" | translate }}
         }
         @if (isCreation && isProject) {
-        {{ "PROJECT_CREATE" | translate }}
+          {{ "PROJECT_CREATE" | translate }}
         }
         @if (!isCreation && !isProject) {
-        {{ "NODE_UPDATE" | translate }}
+          {{ "NODE_UPDATE" | translate }}
         }
         @if (isCreation && !isProject) {
-        {{ "NODE_CREATE" | translate }}
+          {{ "NODE_CREATE" | translate }}
         }
       </span>
       @if (node.code) {
-      <span class="title-code">({{ node.code }})</span>
+        <span class="title-code">({{ node.code }})</span>
       }
     </div>
   </div>
@@ -33,60 +32,55 @@
   </button>
 </div>
 
-<!-- ===== CONTENU PRINCIPAL AVEC SCROLL CONTROLÉ ===== -->
 <div mat-dialog-content class="dialog-content">
 
-  <!-- Section Informations de base -->
   <div class="form-section compact">
     <h3 class="section-title">
       <mat-icon>info</mat-icon>
       {{ 'BASIC_INFORMATION' | translate }}
     </h3>
 
-    <!-- Ligne 1: Nom et Code -->
     <div class="form-row">
       <mat-form-field appearance="outline" class="form-field compact nom-field">
         <mat-label>{{ "NODE_NAME" | translate }}</mat-label>
-        <input matInput [(ngModel)]="node.name" (ngModelChange)="generateCode()" [placeholder]="'NODE_NAME' | translate"
-          required>
+        <input matInput [(ngModel)]="node.name" [placeholder]="'NODE_NAME' | translate" required>
         <mat-icon matSuffix>badge</mat-icon>
       </mat-form-field>
 
-      <mat-form-field appearance="outline" class="form-field compact code-field">
-        <mat-label>{{ "NODE_CODE" | translate }}</mat-label>
-        <input matInput [(ngModel)]="node.code" disabled [placeholder]="'NODE_CODE' | translate" required>
-        <mat-icon matSuffix>fingerprint</mat-icon>
-      </mat-form-field>
+      @if (node.code) {
+        <mat-form-field appearance="outline" class="form-field compact code-field">
+          <mat-label>{{ "NODE_CODE" | translate }}</mat-label>
+          <input matInput [value]="node.code" disabled readonly>
+          <mat-icon matSuffix>fingerprint</mat-icon>
+        </mat-form-field>
+      }
     </div>
 
-    <!-- Slug avec validation -->
     <div class="form-row">
       <mat-form-field appearance="outline" class="form-field compact slug-field">
         <mat-label>{{ "SLUG" | translate }}</mat-label>
         <input matInput [(ngModel)]="currentSlug" (ngModelChange)="onSlugChange($event)"
-          [placeholder]="'SLUG' | translate" required [class.invalid]="slugAvailable() === false"
-          [class.valid]="slugAvailable() === true">
+               [placeholder]="'SLUG' | translate" required [class.invalid]="slugAvailable() === false"
+               [class.valid]="slugAvailable() === true">
         <mat-icon matSuffix>link</mat-icon>
       </mat-form-field>
 
-      <!-- Validation slug (à côté) -->
       @if (slugAvailable() !== undefined && currentSlug()) {
-      <div class="slug-validation">
-        @if (slugAvailable() === true) {
-        <span class="success-badge">
+        <div class="slug-validation">
+          @if (slugAvailable() === true) {
+            <span class="success-badge">
           <mat-icon>check_circle</mat-icon> {{'SLUG_AVAILABLE' | translate}}
         </span>
-        }
-        @if (slugAvailable() === false) {
-        <span class="error-badge">
+          }
+          @if (slugAvailable() === false) {
+            <span class="error-badge">
           <mat-icon>error</mat-icon> {{'SLUG_ALREADY_USED' | translate}}
         </span>
-        }
-      </div>
+          }
+        </div>
       }
     </div>
 
-    <!-- Description (réduite) -->
     <div class="form-row">
       <mat-form-field appearance="outline" class="form-field compact description-field">
         <mat-label>{{ "NODE_DESCRIPTION" | translate }}</mat-label>
@@ -96,14 +90,12 @@
     </div>
   </div>
 
-  <!-- Section Configuration technique (compacte) -->
   <div class="form-section compact">
     <h3 class="section-title">
       <mat-icon>settings</mat-icon>
       {{ 'TECHNICAL_CONFIGURATION' | translate }}
     </h3>
 
-    <!-- Ligne: Type et Version max -->
     <div class="form-row">
       <mat-form-field appearance="outline" class="form-field compact type-field">
         <mat-label>{{ "NODE_TYPE" | translate }}</mat-label>
@@ -118,15 +110,14 @@
       </mat-form-field>
 
       @if (node.maxVersionsToKeep && node.maxVersionsToKeep > 0) {
-      <button mat-icon-button class="propagation-btn compact"
-        [matTooltip]="'PROPAGATION_MAX_HISTORY_TOOLTIP' | translate" (click)="forcePropagation()">
-        <mat-icon>sync</mat-icon>
-      </button>
+        <button mat-icon-button class="propagation-btn compact"
+                [matTooltip]="'PROPAGATION_MAX_HISTORY_TOOLTIP' | translate" (click)="forcePropagation()">
+          <mat-icon>sync</mat-icon>
+        </button>
       }
     </div>
   </div>
 
-  <!-- Section Langues (compacte) -->
   <div class="form-section compact">
     <h3 class="section-title">
       <mat-icon>language</mat-icon>
@@ -134,20 +125,18 @@
     </h3>
 
     <div class="form-row">
-      <!-- Langue par défaut -->
       <mat-form-field appearance="outline" class="form-field compact default-lang-field">
         <mat-label>{{ "DEFAULT_LANGUAGE" | translate }}</mat-label>
-        <mat-select [(ngModel)]="node.defaultLanguage" name="selectLanguage" required>
+        <mat-select [(ngModel)]="node.defaultLanguage" name="selectLanguage">
           @for (lang of languages(); track lang.code) {
-          <mat-option [value]="lang.code">
-            {{ lang.name || lang.code }}
-          </mat-option>
+            <mat-option [value]="lang.code">
+              {{ lang.name || lang.code }}
+            </mat-option>
           }
         </mat-select>
         <mat-icon matSuffix>star</mat-icon>
       </mat-form-field>
 
-      <!-- Langues disponibles -->
       <mat-form-field appearance="outline" class="form-field compact languages-field">
         <mat-label>{{ "LANGUAGES" | translate }}</mat-label>
         <mat-select [(ngModel)]="node.languages" name="selectLanguages" multiple>
@@ -155,9 +144,9 @@
             {{ getSelectedLanguagesDisplay() }}
           </mat-select-trigger>
           @for (lang of languages(); track lang.code) {
-          <mat-option [value]="lang.code">
-            {{ lang.name || lang.code }}
-          </mat-option>
+            <mat-option [value]="lang.code">
+              {{ lang.name || lang.code }}
+            </mat-option>
           }
         </mat-select>
         <mat-icon matSuffix>translate</mat-icon>
@@ -166,7 +155,6 @@
   </div>
 </div>
 
-<!-- ===== ACTIONS COMPACTES ===== -->
 <div mat-dialog-actions class="dialog-actions compact">
   <button mat-button class="cancel-btn compact" (click)="cancel()">
     <mat-icon>close</mat-icon>

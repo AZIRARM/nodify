@@ -1,16 +1,25 @@
 :host {
   display: block;
-  height: 100%;
-  overflow: hidden;
+  height: auto;
+  overflow: visible;
+}
+
+.content-dialog {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  max-height: none;
+  overflow: visible;
 }
 
 .dialog-content {
-  height: calc(90vh - 180px);
-  overflow-y: auto;
-  overflow-x: hidden;
+  flex: none;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
   padding: 20px 4px 20px 0;
   margin: 0 10px;
-  flex: 1;
+  display: block;
 }
 
 .dialog-content::-webkit-scrollbar {
@@ -99,8 +108,10 @@
   margin: 0 20px;
   border: 1px solid var(--table-border);
   border-radius: 8px;
-  overflow: hidden;
+  overflow: visible;
   background: white;
+  display: block;
+  min-height: auto;
 }
 
 .content-table {
@@ -436,67 +447,73 @@
 }
 
 .type-select {
-  width: 250px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  width: 240px;
+  padding: 0 10px 0 14px;
   margin: 0;
-  background: white;
-  border-radius: 4px;
-  height: 40px;
-}
+  background: #ffffff;
+  border-radius: 20px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.10);
+  transition: box-shadow 0.2s ease;
 
-.type-select ::ng-deep .mat-mdc-form-field {
-  height: 40px;
-  width: 100%;
-}
+  &:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+  }
 
-.type-select ::ng-deep .mat-mdc-form-field-flex {
-  height: 40px;
-  align-items: center;
-  background: white;
-  border-radius: 4px;
-  padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-}
+  .type-select-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #888;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    flex: 0 0 auto;
+    pointer-events: none;
+  }
 
-.type-select ::ng-deep .mat-mdc-form-field-infix {
-  padding: 0;
-  min-height: 38px;
-  display: flex;
-  align-items: center;
-  width: 210px;
-}
+  .type-select-native {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 36px;
+    padding: 0 22px 0 6px;
+    margin: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 13px;
+    font-weight: 500;
+    color: #333;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 4px center;
+    background-size: 12px 12px;
+  }
 
-.type-select ::ng-deep .mat-mdc-select {
-  font-size: 13px;
-  color: #333;
-}
+  .type-select-native:focus {
+    outline: none;
+    box-shadow: none;
+  }
 
-.type-select ::ng-deep .mat-mdc-select-trigger {
-  height: 38px;
-  display: flex;
-  align-items: center;
-}
+  .type-select-native option {
+    font-size: 13px;
+    font-weight: 500;
+    color: #333;
+    background: #ffffff;
+    padding: 6px 12px;
+  }
 
-.type-select ::ng-deep .mat-mdc-form-field-label {
-  display: none;
-}
-
-.type-select ::ng-deep .mat-mdc-text-field-wrapper {
-  background: white;
-  border-radius: 4px;
-  padding: 0;
-  height: 40px;
-}
-
-.type-select ::ng-deep .mat-mdc-form-field-outline {
-  display: none;
-}
-
-.type-select ::ng-deep .mat-mdc-select-arrow {
-  color: #666;
-}
-
-.type-select ::ng-deep .mat-mdc-form-field-subscript-wrapper {
-  display: none;
+  .type-select-native option:checked {
+    background: #e8eaf6 linear-gradient(0deg, #e8eaf6 0%, #e8eaf6 100%);
+    color: var(--table-primary);
+    font-weight: 600;
+  }
 }
 
 .close-btn {

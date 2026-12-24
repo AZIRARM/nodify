@@ -26,7 +26,7 @@ import java.util.UUID;
 
 @Slf4j
 @RestController
-@RequestMapping(value = "/v0/content-node")
+@RequestMapping(value = "/v0/contents-node")
 @AllArgsConstructor
 public class ContentNodeEndPoint {
 

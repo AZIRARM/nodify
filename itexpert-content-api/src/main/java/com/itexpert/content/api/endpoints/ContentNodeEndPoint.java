@@ -19,7 +19,7 @@ import java.util.Base64;
 
 @Slf4j
 @RestController
-@RequestMapping(value = "/contents")
+@RequestMapping(value = "/contents-node")
 @AllArgsConstructor
 @Tag(name = "Content Node Endpoint", description = "APIs for managing content nodes")
 public class ContentNodeEndPoint {
@@ -30,11 +30,11 @@ public class ContentNodeEndPoint {
     @Operation(summary = "Retrieve all content nodes by node code")
     @GetMapping(value = "/node/code/{code}")
     public Flux<Object> findAllByNodeCode(@PathVariable String code,
-            @RequestParam(required = false, defaultValue = "PUBLISHED") StatusEnum status,
-            @RequestParam(required = false) String translation,
-            @RequestParam(required = false) boolean fillValues,
-            @RequestParam(required = false) boolean payloadOnly,
-            @RequestParam(required = false) boolean withFiles) {
+                                          @RequestParam(required = false, defaultValue = "PUBLISHED") StatusEnum status,
+                                          @RequestParam(required = false) String translation,
+                                          @RequestParam(required = false) boolean fillValues,
+                                          @RequestParam(required = false) boolean payloadOnly,
+                                          @RequestParam(required = false) boolean withFiles) {
 
         String cacheKey = "node:code:" + code + ":" + status + ":" + translation + ":" + fillValues + ":" + payloadOnly;
 
@@ -45,12 +45,10 @@ public class ContentNodeEndPoint {
     @Operation(summary = "Retrieve a content node by its unique code")
     @GetMapping(value = "/code/{code}")
     public Mono<ResponseEntity<Object>> findByCode(@PathVariable String code,
-            @RequestParam(required = false, defaultValue = "PUBLISHED") StatusEnum status,
-            @RequestParam(required = false) String translation,
-            @RequestParam(required = false) boolean payloadOnly,
-            @RequestParam(required = false) boolean withFiles) {
-
-        String cacheKey = "content:code:" + code + ":" + status + ":" + translation + ":" + payloadOnly;
+                                                   @RequestParam(required = false, defaultValue = "PUBLISHED") StatusEnum status,
+                                                   @RequestParam(required = false) String translation,
+                                                   @RequestParam(required = false) boolean payloadOnly,
+                                                   @RequestParam(required = false) boolean withFiles) {
 
         return contentNodeHandler.findByCodeAndStatus(code, status, translation, withFiles)
                 .map(view -> payloadOnly ? view.getPayload() : view)
@@ -59,12 +57,12 @@ public class ContentNodeEndPoint {
     }
 
     @Operation(summary = "Retrieve a content node by its unique slug")
-    @GetMapping(value = "/{slug}")
+    @GetMapping(value = "/slug/{slug}")
     public Mono<ResponseEntity<Object>> findBySlug(@PathVariable String slug,
-            @RequestParam(required = false, defaultValue = "PUBLISHED") StatusEnum status,
-            @RequestParam(required = false) String translation,
-            @RequestParam(required = false) boolean payloadOnly,
-            @RequestParam(required = false) boolean withFiles) {
+                                                   @RequestParam(required = false, defaultValue = "PUBLISHED") StatusEnum status,
+                                                   @RequestParam(required = false) String translation,
+                                                   @RequestParam(required = false) boolean payloadOnly,
+                                                   @RequestParam(required = false) boolean withFiles) {
 
         String cacheKey = "content:slug:" + slug + ":" + status + ":" + translation + ":" + payloadOnly;
 
@@ -99,7 +97,7 @@ public class ContentNodeEndPoint {
     }
 
     @Operation(summary = "Retrieve content node file data as a downloadable file")
-    @GetMapping(value = "/{slug}/file")
+    @GetMapping(value = "/slug/{slug}/file")
     public Mono<ResponseEntity<byte[]>> getContentAsFileDataFromSlug(
             @PathVariable String slug,
             @RequestParam(required = false, defaultValue = "PUBLISHED") StatusEnum status) {

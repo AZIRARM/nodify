@@ -11,6 +11,6 @@ export class SlugService extends Service {
   }
 
   exists(slug: string) {
-    return super.get("exists/"+slug);
+    return super.get(slug + "/exists");
   }
 }

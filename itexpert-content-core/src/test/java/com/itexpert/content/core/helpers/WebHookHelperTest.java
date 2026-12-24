@@ -4,15 +4,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.itexpert.content.core.handlers.NotificationHandler;
 import com.itexpert.content.lib.enums.NotificationEnum;
 import com.itexpert.content.lib.models.ContentNode;
+import com.itexpert.content.lib.models.Data;
 import com.itexpert.content.lib.models.Notification;
 import com.itexpert.content.lib.models.WebhookConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.*;
+import org.springframework.web.reactive.function.client.ClientRequest;
+import org.springframework.web.reactive.function.client.ClientResponse;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
@@ -20,18 +20,12 @@ import reactor.test.StepVerifier;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 class WebhookHelperTest {
 
@@ -226,4 +220,92 @@ class WebhookHelperTest {
                 eq(true)
         );
     }
+
+    @Test
+    void executeWebhooksShouldSendPayloadAndCreateNotification() {
+        WebClient failingClient = WebClient.builder()
+                .exchangeFunction(req -> Mono.error(new RuntimeException("fail")))
+                .build();
+        WebClient okClient = WebClient.builder()
+                .exchangeFunction(req -> Mono.just(ClientResponse.create(HttpStatus.OK).build()))
+                .build();
+
+        WebhookHelper helperFail = new WebhookHelper(failingClient, notificationService, objectMapper);
+        WebhookHelper helperOk = new WebhookHelper(okClient, notificationService, objectMapper);
+        when(notificationService.create(any(), any(), any(), any(), any(), any(), any()))
+                .thenReturn(Mono.empty());
+
+        WebhookConfiguration failing = new WebhookConfiguration("FailHook", "http://localhost/hook", null, "POST", "App1", false);
+        WebhookConfiguration succeeding = new WebhookConfiguration("OkHook", "http://localhost/hook", null, "POST", "App2", false);
+
+        ContentNode node = new ContentNode();
+        node.setCode("NODE_1");
+        node.setWebhooks(List.of(failing, succeeding));
+
+        StepVerifier.create(helperFail.executeWebhooks(node).then(helperOk.executeWebhooks(node)))
+                .expectNext(node)
+                .verifyComplete();
+
+        verify(notificationService, times(2)).create(
+                eq(NotificationEnum.WEBHOOK),
+                any(),
+                isNull(),
+                eq("CONTENT_NODE"),
+                eq("NODE_1"),
+                isNull(),
+                eq(true)
+        );
+    }
+
+    @Test
+    void executeWebhooksShouldContinueWhenOneWebhookFails() {
+        AtomicReference<ClientRequest> captured = new AtomicReference<>();
+        WebClient client = WebClient.builder()
+                .exchangeFunction(req -> {
+                    captured.set(req);
+                    return Mono.just(ClientResponse.create(HttpStatus.OK).build());
+                })
+                .build();
+        when(notificationService.create(any(), any(), any(), any(), any(), any(), any()))
+                .thenReturn(Mono.empty());
+
+        WebhookHelper helper = new WebhookHelper(client, notificationService, objectMapper);
+        WebhookConfiguration wh = new WebhookConfiguration("Hook1", "http://localhost/hook", "my-secret", "POST", "MyApp", false);
+
+        ContentNode node = new ContentNode();
+        node.setCode("NODE_2");
+        node.setWebhooks(List.of(wh));
+
+        StepVerifier.create(helper.executeWebhooks(node))
+                .expectNext(node)
+                .verifyComplete();
+
+        assertNotNull(captured.get());
+        assertEquals(HttpMethod.POST, captured.get().method());
+        assertEquals("Bearer my-secret", captured.get().headers().getFirst(HttpHeaders.AUTHORIZATION));
+    }
+
+    @Test
+    void executeWebhooksShouldSkipWhenListIsEmpty() {
+        AtomicInteger calls = new AtomicInteger();
+        WebClient client = WebClient.builder()
+                .exchangeFunction(req -> {
+                    calls.incrementAndGet();
+                    return Mono.just(ClientResponse.create(HttpStatus.OK).build());
+                })
+                .build();
+
+        WebhookHelper helper = new WebhookHelper(client, notificationService, objectMapper);
+        ContentNode node = new ContentNode();
+        node.setCode("NODE_3");
+        node.setWebhooks(List.of());
+
+        StepVerifier.create(helper.executeWebhooks(node))
+                .expectNext(node)
+                .verifyComplete();
+
+        assertEquals(0, calls.get());
+        verifyNoInteractions(notificationService);
+    }
+
 }

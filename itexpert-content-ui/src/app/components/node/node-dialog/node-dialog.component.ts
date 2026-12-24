@@ -54,8 +54,13 @@ export class NodeDialogComponent implements OnInit, OnDestroy {
       this.isProject = !this.node.parentCode;
       this.isCreation = !this.node.id;
       this.currentSlug.set(this.node.slug);
+
+      if (!this.node.defaultLanguage) {
+        this.node.defaultLanguage = 'EN';
+      }
     }
   }
+
 
   ngOnInit(): void {
     this.init();
@@ -225,11 +230,11 @@ export class NodeDialogComponent implements OnInit, OnDestroy {
 
   isFormValid(): boolean {
     return !!(this.node.defaultLanguage
-      && this.node.code
-      && this.slugAvailable() === true
       && this.node.name
       && this.node.name.trim().length >= 4);
   }
+
+
 
   getSelectedLanguagesDisplay(): string {
     if (!this.node.languages || this.node.languages.length === 0) {

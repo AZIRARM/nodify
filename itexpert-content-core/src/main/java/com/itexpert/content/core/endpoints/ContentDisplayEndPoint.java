@@ -36,7 +36,7 @@ public class ContentDisplayEndPoint {
 
     }
 
-    @GetMapping(value = "/contentCode/{code}")
+    @GetMapping(value = "/content-node/{code}")
     public Mono<ContentDisplay> findByContentCode(@PathVariable String code) {
         return contentDisplayHandler.findByContentCode(code);
     }
@@ -65,7 +65,7 @@ public class ContentDisplayEndPoint {
         return contentDisplayHandler.getChartsByNodeCode(code);
     }
 
-    @GetMapping(value = "/charts/content/{code}")
+    @GetMapping(value = "/charts/content-node/{code}")
     public Flux<ContentDisplayCharts> getChartsByContentCode(@PathVariable String code) {
         return contentDisplayHandler.getChartsByContentCode(code);
     }

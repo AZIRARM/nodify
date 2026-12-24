@@ -45,7 +45,7 @@ export class PluginService extends Service {
   }
 
   getDeleted() {
-    return super.get("deleteds");
+    return super.get("deleted");
   }
 
   deleteDefinitively(id: string) {

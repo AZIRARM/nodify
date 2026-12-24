@@ -208,7 +208,7 @@ public class NodeEndPoint {
                 });
     }
 
-    @DeleteMapping(value = "/code/{code}/version/{version}/deleteDefinitively")
+    @DeleteMapping(value = "/code/{code}/version/{version}/delete-definitively")
     public Mono<ResponseEntity<Boolean>> deleteDefinitivelyVersion(@PathVariable String code,
             @PathVariable String version) {
         return SecurityUtils.hasAnyRole(RoleEnum.ADMIN.name(), RoleEnum.EDITOR.name())
@@ -292,7 +292,7 @@ public class NodeEndPoint {
                 .map(ResponseEntity::ok);
     }
 
-    @GetMapping(value = "/parent/status/{status}")
+    @GetMapping(value = "/parents/status/{status}")
     public Flux<Node> findParentsNodesByStatus(@PathVariable String status) {
         return SecurityUtils.hasAnyRole(RoleEnum.ADMIN.name(), RoleEnum.EDITOR.name(), RoleEnum.READER.name())
                 .flatMapMany(canAccess -> {
@@ -316,7 +316,7 @@ public class NodeEndPoint {
                 });
     }
 
-    @GetMapping(value = "/parent/code/{code}/descendants")
+    @GetMapping(value = "/parents/code/{code}/descendants")
     public Flux<Node> findAllDescendants(@PathVariable String code) {
         return SecurityUtils.hasAnyRole(RoleEnum.ADMIN.name(), RoleEnum.EDITOR.name(), RoleEnum.READER.name())
                 .flatMapMany(canAccess -> {
@@ -328,7 +328,7 @@ public class NodeEndPoint {
                 });
     }
 
-    @GetMapping(value = "/parent/code/{code}")
+    @GetMapping(value = "/parents/code/{code}")
     public Flux<Node> findByCodeParent(@PathVariable String code) {
         return SecurityUtils.hasAnyRole(RoleEnum.ADMIN.name(), RoleEnum.EDITOR.name(), RoleEnum.READER.name())
                 .flatMapMany(canAccess -> {
@@ -340,7 +340,7 @@ public class NodeEndPoint {
                 });
     }
 
-    @GetMapping(value = "/parent/code/{code}/status/{status}")
+    @GetMapping(value = "/parents/code/{code}/status/{status}")
     public Flux<Node> findChildrenByCodeAndStatus(@PathVariable String code, @PathVariable String status) {
         return SecurityUtils.hasAnyRole(RoleEnum.ADMIN.name(), RoleEnum.EDITOR.name(), RoleEnum.READER.name())
                 .flatMapMany(canAccess -> {
@@ -456,7 +456,7 @@ public class NodeEndPoint {
                 .defaultIfEmpty(new ResponseEntity<>(HttpStatus.NOT_FOUND));
     }
 
-    @PostMapping(value = "/importAll")
+    @PostMapping(value = "/import-all")
     public Flux<Node> importNodes(@RequestBody List<Node> nodes,
             @RequestParam(name = "nodeParentCode", required = false) String nodeParentCode,
             @RequestParam(name = "fromFile", required = false, defaultValue = "true") Boolean fromFile) {
@@ -464,7 +464,7 @@ public class NodeEndPoint {
                 .flatMap(statusHelper::setPublicationStatus);
     }
 
-    @GetMapping(value = "/code/{code}/haveChilds")
+    @GetMapping(value = "/code/{code}/have-childreens")
     public Mono<ResponseEntity<Boolean>> haveChilds(@PathVariable String code) {
         return SecurityUtils.hasAnyRole(RoleEnum.ADMIN.name(), RoleEnum.EDITOR.name(), RoleEnum.READER.name())
                 .flatMap(canAccess -> {
@@ -476,7 +476,7 @@ public class NodeEndPoint {
                 });
     }
 
-    @GetMapping(value = "/code/{code}/haveContents")
+    @GetMapping(value = "/code/{code}/have-contents")
     public Mono<ResponseEntity<Boolean>> haveContents(@PathVariable String code) {
         return SecurityUtils.hasAnyRole(RoleEnum.ADMIN.name(), RoleEnum.EDITOR.name(), RoleEnum.READER.name())
                 .flatMap(canAccess -> {
@@ -624,7 +624,7 @@ public class NodeEndPoint {
         return kept.isEmpty() ? base : base + "?" + String.join("&", kept);
     }
 
-    @PostMapping(value = "/propagateMaxHistoryToKeep/{nodeCodePatent}")
+    @PostMapping(value = "/code/{nodeCodePatent}/history")
     public Mono<ResponseEntity<Boolean>> propagateMaxHistoryToKeep(@PathVariable String nodeCodePatent) {
         return nodeHandler.propagateMaxHistoryToKeep(nodeCodePatent)
                 .map(ResponseEntity::ok);

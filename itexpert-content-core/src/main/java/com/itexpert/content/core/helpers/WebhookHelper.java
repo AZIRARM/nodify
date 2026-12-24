@@ -3,13 +3,14 @@ package com.itexpert.content.core.helpers;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.itexpert.content.core.handlers.NotificationHandler;
-import com.itexpert.content.lib.models.ContentNode;
 import com.itexpert.content.lib.enums.NotificationEnum;
+import com.itexpert.content.lib.models.ContentNode;
 import com.itexpert.content.lib.models.WebhookConfiguration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -18,7 +19,6 @@ import reactor.core.publisher.Mono;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
-
 import java.util.Map;
 
 @Service
@@ -76,7 +76,7 @@ public class WebhookHelper {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("appName", resolveAppName(wh));
         payload.put("date", Instant.now().toString());
-        payload.put("contentConfigurationCode", sourceModel.getCode()   );
+        payload.put("contentConfigurationCode", sourceModel.getCode());
         return payload;
     }
 
@@ -96,7 +96,7 @@ public class WebhookHelper {
                 .contentType(MediaType.APPLICATION_JSON);
 
         if (wh.secret() != null && !wh.secret().isBlank()) {
-            requestSpec = requestSpec.header(HttpHeaders.AUTHORIZATION, "Bearer " + wh.secret());
+            requestSpec = requestSpec.header("X-Api-Key", wh.secret().trim());
         }
 
         log.info(
@@ -111,6 +111,11 @@ public class WebhookHelper {
         return requestSpec
                 .bodyValue(payload)
                 .retrieve()
+                .onStatus(HttpStatusCode::isError, resp ->
+                        resp.bodyToMono(String.class)
+                                .defaultIfEmpty("")
+                                .flatMap(body -> Mono.error(new RuntimeException(
+                                        resp.statusCode() + " body=" + body))))
                 .toBodilessEntity()
                 .flatMap(response -> {
                     log.info(

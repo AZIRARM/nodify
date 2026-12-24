@@ -1,16 +1,13 @@
 <div class="content-code-css" *ngIf="contentNode?.type ==='STYLE'">
 
-  <!-- Titre seul sur sa ligne -->
   <div class="title-row">
     <app-content-code-title [title]="'STYLE'" [dialogRef]="dialogRef"></app-content-code-title>
   </div>
 
-  <!-- Informations -->
   <div class="infos-section">
     <app-content-code-infos [contentNode]="contentNode"></app-content-code-infos>
   </div>
 
-  <!-- Barre d'outils au-dessus du code avec bouton à droite -->
   <div class="code-toolbar">
     <div class="spacer"></div>
     <button
@@ -21,10 +18,8 @@
     </button>
   </div>
 
-  <!-- Éditeur de code -->
   <div class="code-editor-wrapper" [class.fullscreen]="isFullscreen">
 
-    <!-- Bouton de fermeture en mode plein écran -->
     <button
       class="fullscreen-close-btn"
       *ngIf="isFullscreen"

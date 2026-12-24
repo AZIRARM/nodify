@@ -28,7 +28,7 @@ import { TranslateService } from '@ngx-translate/core';
   styleUrls: ['./notifications.component.css'],
   standalone: false
 })
-export class NotificationsComponent implements OnInit, OnDestroy{
+export class NotificationsComponent implements OnInit, OnDestroy {
 
   private notificationService = inject(NotificationService);
   private userAccessService = inject(UserAccessService);
@@ -142,7 +142,7 @@ export class NotificationsComponent implements OnInit, OnDestroy{
         next: () => {
 
           this.dataSource.data =
-            this.dataSource.data.filter(n => n.id !== element.id);
+            this.dataSource.data.filter((n: Notification) => n.id !== element.id);
 
           this.unreadCount.set(this.dataSource.data.length);
 
@@ -220,7 +220,7 @@ export class NotificationsComponent implements OnInit, OnDestroy{
     if (this.filterType() !== 'all') {
 
       this.dataSource.data =
-        this.dataSource.data.filter(n =>
+        this.dataSource.data.filter((n: Notification) =>
           n.type?.toLowerCase() === this.filterType().toLowerCase()
         );
 

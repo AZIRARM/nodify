@@ -30,20 +30,21 @@
         </button>
         <input hidden #fileInput type="file" id="file" (change)="import($event.target)">
 
-        <mat-form-field appearance="outline" class="type-select">
-          <mat-label>{{ "CONTENT_TYPE" | translate }}</mat-label>
-          <mat-select [(ngModel)]="type" name="selectType">
-            <mat-option value="HTML">{{ "HTML" | translate }}</mat-option>
-            <mat-option value="PYTHON">{{ "PYTHON" | translate }}</mat-option>
-            <mat-option value="SCRIPT">{{ "SCRIPT" | translate }}</mat-option>
-            <mat-option value="STYLE">{{ "STYLE" | translate }}</mat-option>
-            <mat-option value="PICTURE">{{ "PICTURE" | translate }}</mat-option>
-            <mat-option value="FILE">{{ "FILE" | translate }}</mat-option>
-            <mat-option value="JSON">{{ "JSON" | translate }}</mat-option>
-            <mat-option value="XML">{{ "XML" | translate }}</mat-option>
-            <mat-option value="URLS">{{ "URLS" | translate }}</mat-option>
-          </mat-select>
-        </mat-form-field>
+        <div class="type-select">
+          <span class="type-select-label">{{ "CONTENT_TYPE" | translate }}</span>
+          <select class="type-select-native" [(ngModel)]="type" name="selectType">
+            <option value="HTML">{{ "HTML" | translate }}</option>
+            <option value="STYLE">{{ "STYLE" | translate }}</option>
+            <option value="SCRIPT">{{ "SCRIPT" | translate }}</option>
+            <option value="PICTURE">{{ "PICTURE" | translate }}</option>
+            <option value="PYTHON">{{ "PYTHON" | translate }}</option>
+            <option value="JSON">{{ "JSON" | translate }}</option>
+            <option value="XML">{{ "XML" | translate }}</option>
+            <option value="TXT">{{ "TXT" | translate }}</option>
+            <option value="FILE">{{ "FILE" | translate }}</option>
+            <option value="URLS">{{ "URLS" | translate }}</option>
+          </select>
+        </div>
 
         <button mat-fab class="create-fab" (click)="create()" [matTooltip]="'ADD' | translate">
           <mat-icon>add</mat-icon>
@@ -298,7 +299,6 @@
         <tr mat-row *matRowDef="let row; columns: displayedColumns;" [class.granted-row]="row.IsGranted"
             class="content-row"></tr>
       </table>
-
       @if (dataSource().data.length === 0) {
         <div class="empty-state">
           <mat-icon>perm_media</mat-icon>

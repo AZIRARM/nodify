@@ -32,7 +32,7 @@ public class SlugEndPoint {
      * @return A Mono containing the ResponseEntity with a boolean indicating success.
      */
     @Operation(summary = "Check if slug exists", description = "Check if slug exists for contents nodes and nodes")
-    @GetMapping(value = "/exists/{slug}")
+    @GetMapping(value = "/{slug}/exists")
     public Mono<List<String>> exists(@Parameter(description = "The slug to check") @PathVariable String slug) {
         return slugHandler.existsBySlug(slug).collectList();
     }

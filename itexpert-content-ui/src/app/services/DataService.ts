@@ -15,7 +15,7 @@ export class DataService extends Service {
   }
 
 getByContentCode(code: string, page:number, limit:number) {
-    return super.get("contentCode/" + code+"?currentPage="+page+"&limit="+limit);
+    return super.get("contents-node/" + code+"?currentPage="+page+"&limit="+limit);
   }
 
   save(data: Data) {
@@ -31,13 +31,13 @@ getByContentCode(code: string, page:number, limit:number) {
   }
 
   countDatasByContentNodeCode(code: string) {
-    return super.get("contentCode/"+code+"/count");
+    return super.get("contents-node/"+code+"/count");
   }
 
   countDatasByContentNodeCodeWebSocket(code: string): Observable<any> {
     const token = this.authenticationService.getAccessToken();
 
-    const url = `${Env.EXPERT_CONTENT_CORE_WEBSOCKET}/datas/contentCode/?code=${code}&authorization=Bearer ${token}`;
+    const url = `${Env.EXPERT_CONTENT_CORE_WEBSOCKET}/datas/contents-node/?code=${code}&authorization=Bearer ${token}`;
 
     return new Observable(observer => {
 

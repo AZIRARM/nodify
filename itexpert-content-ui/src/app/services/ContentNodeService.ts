@@ -7,7 +7,7 @@ import { Node } from "../modeles/Node";
 @Injectable()
 export class ContentNodeService extends Service {
   constructor(httpClient: HttpClient) {
-    super("content-node", httpClient);
+    super("contents-node", httpClient);
   }
 
   getDeleted(parent: string) {

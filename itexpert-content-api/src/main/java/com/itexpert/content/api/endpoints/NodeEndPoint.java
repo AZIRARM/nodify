@@ -61,7 +61,7 @@ public class NodeEndPoint {
      * @return a Mono containing the node if found, or a NOT FOUND response
      */
     @Operation(summary = "Retrieve a node by slug", description = "Fetch a node by its unique slug and status")
-    @GetMapping(value = "/{slug}")
+    @GetMapping(value = "/slug/{slug}")
     public Mono<ResponseEntity<Node>> findBySlug(@PathVariable String slug,
                                                  @RequestParam(required = false, defaultValue = "PUBLISHED") StatusEnum status) {
         return nodeHandler.findBySlugAndStatus(slug, status)
@@ -88,7 +88,7 @@ public class NodeEndPoint {
      * @return a Flux of child nodes
      */
     @Operation(summary = "Retrieve child nodes by parent code", description = "Fetch all child nodes for a given parent node code, optionally filtered by status")
-    @GetMapping(value = "/parent/{code}")
+    @GetMapping(value = "/code/{code}/parent")
     public Flux<Node> findAllByParentCode(@PathVariable String code,
                                           @RequestParam(required = false, defaultValue = "PUBLISHED") StatusEnum status) {
         return nodeHandler.findAllByParentCode(code, status);

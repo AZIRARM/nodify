@@ -15,7 +15,7 @@ export class NodeService extends Service {
   }
 
   getParentsNodes(status: string) {
-    return super.get("parent/status/" + status);
+    return super.get("parents/status/" + status);
   }
 
   getPublished() {
@@ -28,7 +28,7 @@ export class NodeService extends Service {
   }
 
   getAllByParentCodeAndStatus(code: string, status: string) {
-    return super.get("parent/code/" + code + "/status/" + status);
+    return super.get("parents/code/" + code + "/status/" + status);
   }
 
   getAllNodes() {
@@ -80,15 +80,15 @@ export class NodeService extends Service {
   }
 
   import(parentCode: any, node: Node) {
-    return super.post("importAll?nodeParentCode=" + parentCode, node);
+    return super.post("import-all?nodeParentCode=" + parentCode, node);
   }
 
   haveChilds(code: any) {
-    return super.get("code/" + code + "/haveChilds");
+    return super.get("code/" + code + "/have-childreens");
   }
 
   haveContents(code: any) {
-    return super.get("code/" + code + "/haveContents");
+    return super.get("code/" + code + "/have-contents");
   }
 
   deploy(code: string, environmentCode: any) {
@@ -96,7 +96,7 @@ export class NodeService extends Service {
   }
 
   getAllDescendantsByParentCode(code: string) {
-    return super.get("parent/code/" + code + "/descendants");
+    return super.get("parents/code/" + code + "/descendants");
   }
 
   getAllParentOrigin() {
@@ -113,7 +113,7 @@ export class NodeService extends Service {
   }
 
   propagateMaxHistoryToKeep(nodeCodePatent: string) {
-    return super.post("propagateMaxHistoryToKeep/" + nodeCodePatent, null);
+    return super.post("code/" + nodeCodePatent + "/history", null);
   }
 
 

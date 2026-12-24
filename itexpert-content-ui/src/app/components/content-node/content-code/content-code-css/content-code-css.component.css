@@ -8,25 +8,25 @@
   box-sizing: border-box;
 }
 
-/* Titre seul - marges réduites */
 .title-row {
   width: 100%;
-  margin-bottom: 4px; /* Réduit de 10px à 4px */
+  margin-bottom: 4px;
+  flex: 0 0 auto;
 }
 
-/* Section des informations - marges réduites */
 .infos-section {
   width: 100%;
-  margin-bottom: 4px; /* Réduit de 10px à 4px */
+  margin-bottom: 4px;
+  flex: 0 0 auto;
 }
 
-/* Barre d'outils au-dessus du code */
 .code-toolbar {
   display: flex;
   justify-content: flex-end;
   align-items: center;
   width: 100%;
-  margin-bottom: 2px; /* Réduit de 4px à 2px */
+  margin-bottom: 2px;
+  flex: 0 0 auto;
 }
 
 .spacer {
@@ -56,10 +56,10 @@
   }
 }
 
-/* Wrapper de l'éditeur */
 .code-editor-wrapper {
-  height: 40%;
   width: 100%;
+  height: calc(100vh - 330px);
+  min-height: 300px;
   border: 1px solid #ddd;
   border-radius: 4px;
   overflow: hidden;
@@ -74,13 +74,13 @@
     bottom: 0;
     width: 100vw;
     height: 100vh;
+    min-height: 100vh;
     z-index: 9999;
     border-radius: 0;
     border: none;
   }
 }
 
-/* Bouton de fermeture en mode plein écran */
 .fullscreen-close-btn {
   position: absolute;
   top: 16px;
@@ -111,9 +111,9 @@
 .code-editor {
   height: 100%;
   width: 100%;
+  display: block;
 }
 
-/* Style CodeMirror */
 ::ng-deep .CodeMirror {
   height: 100% !important;
   width: 100% !important;

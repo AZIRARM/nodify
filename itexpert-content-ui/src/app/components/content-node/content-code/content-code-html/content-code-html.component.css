@@ -1,32 +1,42 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
 .content-code-html {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   height: 100%;
+  min-height: 0;
   width: 100%;
   padding: 0;
   margin: 0;
   box-sizing: border-box;
 }
 
-/* Titre seul - marges réduites */
 .title-row {
   width: 100%;
   margin-bottom: 4px;
+  flex: 0 0 auto;
 }
 
-/* Section des informations - marges réduites */
 .infos-section {
   width: 100%;
   margin-bottom: 4px;
+  flex: 0 0 auto;
 }
 
-/* Barre d'outils au-dessus du code */
 .code-toolbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
   width: 100%;
   margin-bottom: 2px;
+  flex: 0 0 auto;
 }
 
 .toggle-buttons {
@@ -63,6 +73,10 @@
 }
 
 .spacer {
+  flex: 0 0 auto;
+}
+
+.code-toolbar .spacer {
   flex: 1;
 }
 
@@ -89,10 +103,10 @@
   }
 }
 
-/* Wrapper de l'éditeur */
 .code-editor-wrapper {
-  height: 40%;
   width: 100%;
+  height: calc(100vh - 360px);
+  min-height: 320px;
   border: 1px solid #ddd;
   border-radius: 4px;
   overflow: hidden;
@@ -107,13 +121,13 @@
     bottom: 0;
     width: 100vw;
     height: 100vh;
+    min-height: 100vh;
     z-index: 9999;
     border-radius: 0;
     border: none;
   }
 }
 
-/* Bouton de fermeture en mode plein écran */
 .fullscreen-close-btn {
   position: absolute;
   top: 16px;
@@ -144,9 +158,9 @@
 .code-editor {
   height: 100%;
   width: 100%;
+  display: block;
 }
 
-/* Visualiseur HTML */
 .html-viewer {
   height: 100%;
   width: 100%;
@@ -156,7 +170,6 @@
   box-sizing: border-box;
 }
 
-/* Style CodeMirror */
 ::ng-deep .CodeMirror {
   height: 100% !important;
   width: 100% !important;
@@ -164,6 +177,11 @@
   font-size: 12px !important;
   background: #1e1e1e !important;
   color: #d4d4d4 !important;
+}
+
+::ng-deep .CodeMirror-scroll {
+  min-height: 100% !important;
+  height: 100% !important;
 }
 
 ::ng-deep .CodeMirror-gutters {

@@ -1,50 +1,48 @@
-.content-code-container {
+:host {
   display: flex;
   flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
   height: 100%;
-  width: 100%;
-  padding: 0;
+  min-height: 0;
   margin: 0;
-  overflow: hidden; /* Supprime tous les scrolls */
+  padding: 0;
+}
+
+::ng-deep .mat-mdc-dialog-content,
+::ng-deep .mat-dialog-content,
+::ng-deep .mdc-dialog__content {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  align-items: stretch !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+::ng-deep .mat-mdc-dialog-container,
+::ng-deep .mat-dialog-container,
+::ng-deep .mdc-dialog__container,
+::ng-deep .mdc-dialog__surface {
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  overflow: hidden !important;
+}
+
+.content-code-container {
+  justify-content: flex-start;
+  align-items: stretch;
 }
 
 .code-components {
-  flex: 1;
-  overflow-y: auto; /* Scroll uniquement dans cette zone si nécessaire */
-  overflow-x: hidden;
-  padding: 0;
-  margin: 0;
-}
-
-/* Les composants enfants ne doivent pas avoir de marges */
-::ng-deep app-content-code-html,
-::ng-deep app-content-code-js,
-::ng-deep app-content-code-css,
-::ng-deep app-content-code-picture,
-::ng-deep app-content-code-file,
-::ng-deep app-content-code-json,
-::ng-deep app-content-code-xml,
-::ng-deep app-content-code-urls {
-  display: block;
-  margin: 0 !important;
-  padding: 0 !important;
-}
-
-/* Éliminer les marges entre les composants */
-::ng-deep app-content-code-html + app-content-code-js,
-::ng-deep app-content-code-js + app-content-code-css,
-::ng-deep app-content-code-css + app-content-code-picture,
-::ng-deep app-content-code-picture + app-content-code-file,
-::ng-deep app-content-code-file + app-content-code-json,
-::ng-deep app-content-code-json + app-content-code-xml,
-::ng-deep app-content-code-xml + app-content-code-urls {
-  margin-top: 0 !important;
-}
-
-/* Actions collées en bas */
-app-content-code-actions {
-  flex-shrink: 0;
-  display: block;
-  margin: 0;
-  padding: 0;
+  justify-content: flex-start;
+  align-items: stretch;
 }

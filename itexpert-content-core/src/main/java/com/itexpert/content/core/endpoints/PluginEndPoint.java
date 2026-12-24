@@ -34,7 +34,7 @@ public class PluginEndPoint {
         return pluginHandler.findNotDeleted();
     }
 
-    @GetMapping("/deleteds")
+    @GetMapping("/deleted")
     public Flux<Plugin> deleteds() {
         return pluginHandler.deleteds();
     }
@@ -87,7 +87,7 @@ public class PluginEndPoint {
                                 .map(ResponseEntity::ok));
     }
 
-    @DeleteMapping(value = "/id/{id}/deleteDefinitively")
+    @DeleteMapping(value = "/id/{id}/definitively")
     public Mono<ResponseEntity<Boolean>> deleteDefinitively(@PathVariable UUID id, Authentication authentication) {
         return
                 this.extractUser(authentication.getPrincipal().toString())

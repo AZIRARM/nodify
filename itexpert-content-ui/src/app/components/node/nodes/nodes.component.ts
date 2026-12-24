@@ -53,7 +53,6 @@ export class NodesComponent implements OnInit, OnDestroy, AfterViewInit {
   environments: WritableSignal<Node[]> = signal([]);
   totalDeleteds: WritableSignal<number> = signal(0);
 
-
   dialogRef: MatDialogRef<NodeDialogComponent>;
   validationModal: MatDialogRef<ValidationDialogComponent>;
   dialogRefValues: MatDialogRef<ValuesDialogComponent>;
@@ -86,9 +85,6 @@ export class NodesComponent implements OnInit, OnDestroy, AfterViewInit {
 
   ngAfterViewInit() {
     if (this.paginator) {
-      const dataSourceValue = this.dataSource();
-      dataSourceValue.paginator = this.paginator;
-
       const pageSub = this.paginator.page.subscribe(() => {
         this.pageIndex.set(this.paginator.pageIndex);
         this.pageSize.set(this.paginator.pageSize);
@@ -114,11 +110,7 @@ export class NodesComponent implements OnInit, OnDestroy, AfterViewInit {
       this.lockRefreshSub.unsubscribe();
     }
 
-    // 🟢 UNE SEULE CONNEXION WEBSOCKET POUR TOUS LES LOCKS
     this.lockRefreshSub = this.lockService.handleAllLocks().subscribe((locksList: any[]) => {
-      console.log('🔓 Locks reçus:', locksList);
-
-      // Mapper chaque lock au node correspondant
       nodes.forEach((node: Node) => {
         const lockData = locksList.find((lock: any) => lock.resourceCode === node.code);
 
@@ -130,7 +122,6 @@ export class NodesComponent implements OnInit, OnDestroy, AfterViewInit {
             resourceCode: lockData.resourceCode
           };
         } else {
-          // 🟢 QUAND LE LOCK EST LIBÉRÉ, CRÉER UN LockInfo VIDE
           node.lockInfo = {
             owner: null,
             mine: false,
@@ -140,10 +131,8 @@ export class NodesComponent implements OnInit, OnDestroy, AfterViewInit {
         }
       });
 
-      // 🟢 FORCER LA MISE À JOUR EN CRÉANT UNE NOUVELLE INSTANCE
       this.updateDataSource();
 
-      // 🟢 FORCER LE REDESSIN DU TABLEAU
       if (this.table) {
         this.table.renderRows();
       }
@@ -153,23 +142,21 @@ export class NodesComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   init() {
-
     let requestSub: Subscription;
 
     if (this.parentNode()) {
       requestSub = this.nodeService.getAllByParentCodeAndStatus(this.parentNode()!.code, StatusEnum.SNAPSHOT).pipe(
-        catchError((error) => {
+        catchError(() => {
           console.error('Request failed with error');
           return of([]);
         })
       ).subscribe((response: any) => {
-        this.initLocks(response);
         this.processNodes(response);
-
+        this.initLocks(this.allNodes);
       });
     } else {
       requestSub = this.nodeService.getParentsNodes(StatusEnum.SNAPSHOT).pipe(
-        catchError((error) => {
+        catchError(() => {
           console.error('Request failed with error');
           this.router.navigateByUrl("login");
           return of([]);
@@ -180,11 +167,11 @@ export class NodesComponent implements OnInit, OnDestroy, AfterViewInit {
           response = response.filter((node: Node) => {
             return this.user() &&
               Array.isArray(this.user().projects) &&
-              this.user().projects.includes(node.code)
+              this.user().projects.includes(node.code);
           });
         }
-        this.initLocks(response);
         this.processNodes(response);
+        this.initLocks(this.allNodes);
       });
     }
     this.subscriptions.push(requestSub);
@@ -209,7 +196,7 @@ export class NodesComponent implements OnInit, OnDestroy, AfterViewInit {
     nodes = nodes.sort((a: any, b: any) => {
       if (a.favorite && !b.favorite) return -1;
       if (!a.favorite && b.favorite) return 1;
-      return a.code.localeCompare(b.code);
+      return (a.code ?? '').localeCompare(b.code ?? '');
     });
 
     this.allNodes = nodes;
@@ -219,18 +206,13 @@ export class NodesComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   private updateDataSource() {
-    if (this.paginator) {
-      const startIndex = this.pageIndex() * this.pageSize();
-      const endIndex = startIndex + this.pageSize();
-      const pagedNodes = this.allNodes.slice(startIndex, endIndex);
-      const currentDataSource = this.dataSource();
-      currentDataSource.data = pagedNodes;
-      this.dataSource.set(currentDataSource);
-    } else {
-      const currentDataSource = this.dataSource();
-      currentDataSource.data = this.allNodes;
-      this.dataSource.set(currentDataSource);
-    }
+    const startIndex = this.pageIndex() * this.pageSize();
+    const endIndex = startIndex + this.pageSize();
+    const pagedNodes = this.paginator
+      ? this.allNodes.slice(startIndex, endIndex)
+      : this.allNodes;
+
+    this.dataSource.set(new MatTableDataSource<Node>(pagedNodes));
   }
 
   onPageChange(event: any) {
@@ -241,21 +223,21 @@ export class NodesComponent implements OnInit, OnDestroy, AfterViewInit {
 
   update(node: Node) {
     this.dialogRef = this.dialog.open(NodeDialogComponent, {
-        data: node,
-        height: '80vh',
-        width: '80vw',
-        disableClose: true
-      }
-    );
+      data: node,
+      height: '80vh',
+      width: '80vw',
+      disableClose: true
+    });
     const dialogSub = this.dialogRef.afterClosed()
       .subscribe(result => {
-        this.save(result.data);
+        if (result?.data) {
+          this.save(result.data);
+        }
       });
     this.subscriptions.push(dialogSub);
   }
 
   save(node: Node) {
-
     node.modifiedBy = this.user().id;
     const saveSub = this.nodeService.save(node).pipe(
       switchMap(() => this.translate.get("SAVE_SUCCESS")),
@@ -282,12 +264,11 @@ export class NodesComponent implements OnInit, OnDestroy, AfterViewInit {
     }
     node.snapshot = true;
     this.dialogRef = this.dialog.open(NodeDialogComponent, {
-        data: node,
-        height: '80vh',
-        width: '80vw',
-        disableClose: true
-      }
-    );
+      data: node,
+      height: '80vh',
+      width: '80vw',
+      disableClose: true
+    });
     const dialogSub = this.dialogRef.afterClosed()
       .subscribe(result => {
         if (result) {
@@ -370,14 +351,13 @@ export class NodesComponent implements OnInit, OnDestroy, AfterViewInit {
 
   contents(node: Node) {
     this.dialogRefContents = this.dialog.open(ContentNodeDialogComponent, {
-        data: node,
-        height: "calc(100%)",
-        width: "calc(100%)",
-        maxWidth: "100%",
-        maxHeight: "100%",
-        disableClose: true
-      }
-    );
+      data: node,
+      height: "calc(100%)",
+      width: "calc(100%)",
+      maxWidth: "100%",
+      maxHeight: "100%",
+      disableClose: true
+    });
     const dialogSub = this.dialogRefContents.afterClosed()
       .subscribe(result => {
         if (result) {
@@ -412,18 +392,17 @@ export class NodesComponent implements OnInit, OnDestroy, AfterViewInit {
 
   deleteds() {
     this.dialogRefDeleteds = this.dialog.open(DeletedItemsDialogComponent, {
-        height: '80vh',
-        width: '80vw',
-        disableClose: true,
-        data: {
-          parentNode: this.parentNode(),
-          titleKey: 'DELETED_NODES',
-          icon: 'delete_sweep',
-          displayTypeColumn: true,
-          deleteService: this.nodeService
-        }
+      height: '80vh',
+      width: '80vw',
+      disableClose: true,
+      data: {
+        parentNode: this.parentNode(),
+        titleKey: 'DELETED_NODES',
+        icon: 'delete_sweep',
+        displayTypeColumn: true,
+        deleteService: this.nodeService
       }
-    );
+    });
     const dialogSub = this.dialogRefDeleteds.afterClosed()
       .subscribe(() => {
         this.init();
@@ -433,20 +412,29 @@ export class NodesComponent implements OnInit, OnDestroy, AfterViewInit {
 
   subnodes(node: Node) {
     this.parentNode.set(node);
+    this.pageIndex.set(0);
+    if (this.paginator) {
+      this.paginator.firstPage();
+    }
     this.init();
   }
 
   back(): void {
+    this.pageIndex.set(0);
+    if (this.paginator) {
+      this.paginator.firstPage();
+    }
+
     if (this.parentNode() && this.parentNode()!.parentCode) {
       const nodeSub = this.nodeService.getNodeByCodeAndStatus(this.parentNode()!.code, StatusEnum.SNAPSHOT).pipe(
-        catchError((error) => {
+        catchError(() => {
           console.error('Request failed with error');
           return of(null);
         })
       ).subscribe((response: any) => {
         if (response) {
           const parentSub = this.nodeService.getNodeByCodeAndStatus(response.parentCode, StatusEnum.SNAPSHOT).pipe(
-            catchError((error) => {
+            catchError(() => {
               console.error('Request failed with error');
               return of(null);
             })
@@ -515,7 +503,7 @@ export class NodesComponent implements OnInit, OnDestroy, AfterViewInit {
 
   private initEnvironments() {
     const envSub = this.nodeService.getAllParentOrigin().pipe(
-      catchError((error) => {
+      catchError(() => {
         console.error('Request failed with error');
         return of([]);
       })
@@ -588,11 +576,11 @@ export class NodesComponent implements OnInit, OnDestroy, AfterViewInit {
     }
 
     let file: File = fileList.files[0];
-    const reader: any = new FileReader()
+    const reader: any = new FileReader();
     reader.readAsText(file, "UTF-8");
     reader.onload = ((evt: any) => {
       const content = evt.target.result;
-      const importSub = this.nodeService.import((this.parentNode() ? this.parentNode()!.code : null), JSON.parse(content)).subscribe((data: any) => {
+      const importSub = this.nodeService.import((this.parentNode() ? this.parentNode()!.code : null), JSON.parse(content)).subscribe(() => {
         this.translate.get("IMPORT_SUCCESS").subscribe((translation: string) => {
           this.toast.success(translation);
           this.init();
@@ -626,7 +614,7 @@ export class NodesComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   deploy(element: any, environmentCode: string) {
-    const deploySub = this.nodeService.deploy(element.code, environmentCode).subscribe((data: any) => {
+    const deploySub = this.nodeService.deploy(element.code, environmentCode).subscribe(() => {
       this.translate.get("DEPLOY_SUCCESS").subscribe((translation: string) => {
         this.toast.success(translation);
       });
@@ -648,12 +636,11 @@ export class NodesComponent implements OnInit, OnDestroy, AfterViewInit {
 
   viewTreeNode(element: Node) {
     this.dialogRefTreeNode = this.dialog.open(NodesViewDialogComponent, {
-        height: '80vh',
-        width: '80vw',
-        disableClose: true,
-        data: element
-      }
-    );
+      height: '80vh',
+      width: '80vw',
+      disableClose: true,
+      data: element
+    });
     const dialogSub = this.dialogRefTreeNode.afterClosed()
       .subscribe(() => {
         this.init();
@@ -670,7 +657,7 @@ export class NodesComponent implements OnInit, OnDestroy, AfterViewInit {
       this.translate.get("COPY_SUCCESS").subscribe((translation: string) => {
         this.loggerService.success(translation);
       });
-    }).catch(err => {
+    }).catch(() => {
       this.translate.get("COPY_ERROR").subscribe((translation: string) => {
         this.loggerService.error(translation);
       });

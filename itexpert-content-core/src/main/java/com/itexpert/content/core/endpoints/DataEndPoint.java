@@ -46,7 +46,7 @@ public class DataEndPoint {
      * @return A Flux containing a list of Data objects.
      */
     @Operation(summary = "Find Data by content code", description = "Retrieves a list of Data objects associated with a given content code.")
-    @GetMapping(value = "/contentCode/{code}")
+    @GetMapping(value = "/contents-node/{code}")
     public Flux<Data> findByContentCode(
             @Parameter(description = "The content code") @PathVariable String code,
             @Parameter(description = "Current page index", example = "0") @RequestParam(name = "currentPage", required = false, defaultValue = "0") Integer currentPage,
@@ -74,7 +74,7 @@ public class DataEndPoint {
      * @return A Mono containing the ResponseEntity with a boolean indicating success.
      */
     @Operation(summary = "Delete Data by content code", description = "Deletes all Data objects associated with the given content code.")
-    @DeleteMapping(value = "/contentCode/{code}")
+    @DeleteMapping(value = "/contents-node/{code}")
     public Mono<ResponseEntity<Boolean>> deleteAllByContentNodeCode(@Parameter(description = "The content code") @PathVariable String code) {
         return dataHandler.deleteAllByContentNodeCode(code)
                 .map(ResponseEntity::ok);
@@ -100,7 +100,7 @@ public class DataEndPoint {
      * @return A Mono containing the ResponseEntity with a Long indicating the total off datas objects to the database.
      */
     @Operation(summary = "Count all Data by Content Code", description = "Count all Data by Content.")
-    @GetMapping(value = "/contentCode/{code}/count")
+    @GetMapping(value = "/contents-node/{code}/count")
     public Mono<ResponseEntity<Long>> countByContentNodeCode(@PathVariable String code) {
         return dataHandler.countByContentNodeCode(code)
                 .map(ResponseEntity::ok)
