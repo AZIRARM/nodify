@@ -26,7 +26,7 @@ export class ContentCodeJsComponent implements AfterViewInit{
       if (this.codeMirrorComponent?.codeMirror) {
         this.codeMirrorComponent.codeMirror.refresh();
       }
-    }, 300);
+    }, 500);
   }
 
   toggleFullscreen() {

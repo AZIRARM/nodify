@@ -1,7 +1,7 @@
-import { AfterViewInit, Component, Input, Output, ViewChild, signal, WritableSignal } from '@angular/core';
+import { AfterViewInit, Component, Input, OnInit, ViewChild } from '@angular/core';
 import { MatDialogRef } from '@angular/material/dialog';
-import { ContentNode } from "../../../../modeles/ContentNode";
-import { CodemirrorComponent } from "@ctrl/ngx-codemirror";
+import { ContentNode } from '../../../../modeles/ContentNode';
+import { CodemirrorComponent } from '@ctrl/ngx-codemirror';
 
 @Component({
   selector: 'app-content-code-xml',
@@ -9,17 +9,19 @@ import { CodemirrorComponent } from "@ctrl/ngx-codemirror";
   styleUrl: './content-code-xml.component.css',
   standalone: false
 })
-export class ContentCodeXmlComponent implements AfterViewInit {
-
-  @Output()
-  @Input()
-  contentNode: ContentNode;
-
+export class ContentCodeXmlComponent implements OnInit, AfterViewInit {
+  @Input() contentNode: ContentNode;
   @Input() dialogRef: MatDialogRef<any>;
 
   @ViewChild(CodemirrorComponent) codeMirrorComponent!: CodemirrorComponent;
 
-  isFullscreen: WritableSignal<boolean> = signal(false);
+  isFullscreen: boolean = false;
+
+  ngOnInit(): void {
+    if (this.contentNode && this.contentNode.content == null) {
+      this.contentNode.content = '';
+    }
+  }
 
   ngAfterViewInit(): void {
     setTimeout(() => {
@@ -29,8 +31,8 @@ export class ContentCodeXmlComponent implements AfterViewInit {
     }, 300);
   }
 
-  toggleFullscreen() {
-    this.isFullscreen.set(!this.isFullscreen());
+  toggleFullscreen(): void {
+    this.isFullscreen = !this.isFullscreen;
 
     setTimeout(() => {
       if (this.codeMirrorComponent?.codeMirror) {

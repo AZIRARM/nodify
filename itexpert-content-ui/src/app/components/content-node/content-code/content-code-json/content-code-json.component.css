@@ -1,4 +1,4 @@
-.content-code-js {
+.content-code-json {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -58,7 +58,7 @@
 }
 
 .code-editor-wrapper {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-height: 300px;
   width: 100%;
   border: 1px solid #ddd;
@@ -68,6 +68,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  pointer-events: auto;
 
   &.fullscreen {
     position: fixed;
@@ -80,6 +81,7 @@
     z-index: 9999;
     border-radius: 0;
     border: none;
+    flex: none;
   }
 }
 
@@ -111,16 +113,18 @@
 }
 
 .code-editor {
-  display: block;
-  height: 100%;
-  width: 100%;
+  display: flex;
   flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
 }
 
 ::ng-deep ngx-codemirror {
   display: block;
-  height: 100% !important;
-  width: 100% !important;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
 }
 
 ::ng-deep .CodeMirror {
@@ -130,6 +134,12 @@
   font-size: 12px !important;
   background: #1e1e1e !important;
   color: #d4d4d4 !important;
+  pointer-events: auto !important;
+}
+
+::ng-deep .CodeMirror-scroll {
+  pointer-events: auto !important;
+  cursor: text;
 }
 
 ::ng-deep .CodeMirror-gutters {

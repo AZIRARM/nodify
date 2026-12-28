@@ -1,16 +1,12 @@
-<div class="content-code-json" *ngIf="contentNode?.type ==='JSON'">
-
-  <!-- Titre seul sur sa ligne -->
+<div class="content-code-json" *ngIf="contentNode?.type === 'JSON'">
   <div class="title-row">
     <app-content-code-title [title]="'JSON'" [dialogRef]="dialogRef"></app-content-code-title>
   </div>
 
-  <!-- Informations -->
   <div class="infos-section">
     <app-content-code-infos [contentNode]="contentNode"></app-content-code-infos>
   </div>
 
-  <!-- Barre d'outils au-dessus du code avec bouton à droite -->
   <div class="code-toolbar">
     <div class="spacer"></div>
     <button
@@ -21,10 +17,7 @@
     </button>
   </div>
 
-  <!-- Éditeur de code -->
   <div class="code-editor-wrapper" [class.fullscreen]="isFullscreen">
-
-    <!-- Bouton de fermeture en mode plein écran -->
     <button
       class="fullscreen-close-btn"
       *ngIf="isFullscreen"
@@ -40,11 +33,10 @@
       [options]="{
         lineNumbers: true,
         theme: 'material',
-        mode: 'javascript',
+        mode: { name: 'javascript', json: true },
         autoRefresh: true,
         lineWrapping: true
       }">
     </ngx-codemirror>
   </div>
-
 </div>
