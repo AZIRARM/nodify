@@ -84,7 +84,8 @@ public class WebhookHelper {
         try {
             httpMethod = HttpMethod.valueOf(wh.normalizedMethod());
         } catch (IllegalArgumentException ex) {
-            return Mono.error(new IllegalArgumentException("Invalid HTTP method: " + wh.normalizedMethod(), ex));
+            return notifyContentFailure(sourceModel, wh, null, ex.getMessage())
+                    .then(Mono.error(new IllegalArgumentException("Invalid HTTP method: " + wh.normalizedMethod(), ex)));
         }
 
         Map<String, Object> payload = buildPayload(sourceModel, wh);
@@ -127,6 +128,8 @@ public class WebhookHelper {
                     );
                     return notifyContent(sourceModel, wh, payload);
                 })
+                .onErrorResume(ex -> notifyContentFailure(sourceModel, wh, payload, ex.getMessage())
+                        .then(Mono.error(ex)))
                 .then();
     }
 
@@ -135,7 +138,8 @@ public class WebhookHelper {
         try {
             httpMethod = HttpMethod.valueOf(wh.normalizedMethod());
         } catch (IllegalArgumentException ex) {
-            return Mono.error(new IllegalArgumentException("Invalid HTTP method: " + wh.normalizedMethod(), ex));
+            return notifyDataFailure(data, contentCode, wh, null, ex.getMessage())
+                    .then(Mono.error(new IllegalArgumentException("Invalid HTTP method: " + wh.normalizedMethod(), ex)));
         }
 
         Object payload = data != null ? data : Map.of();
@@ -180,6 +184,8 @@ public class WebhookHelper {
                     );
                     return notifyData(data, contentCode, wh, payload);
                 })
+                .onErrorResume(ex -> notifyDataFailure(data, contentCode, wh, payload, ex.getMessage())
+                        .then(Mono.error(ex)))
                 .then();
     }
 
@@ -207,6 +213,33 @@ public class WebhookHelper {
                 null,
                 true
         );
+    }
+
+    private Mono<?> notifyContentFailure(ContentNode sourceModel, WebhookConfiguration wh, Object payload, String errorMessage) {
+        String serializedPayload = serializePayload(payload);
+        String webhookName = (wh != null && wh.name() != null && !wh.name().isBlank()) ? wh.name() : "webhook";
+        String code = sourceModel != null ? sourceModel.getCode() : "";
+        String method = wh != null ? wh.normalizedMethod() : "";
+        String url = wh != null ? wh.url() : "";
+        String description = String.format(
+                "[%s] %s %s (source=%s) -> failed: %s | payload: %s",
+                webhookName,
+                method,
+                url,
+                code,
+                errorMessage,
+                serializedPayload
+        );
+
+        return notificationService.create(
+                NotificationEnum.WEBHOOK,
+                description,
+                null,
+                "CONTENT_NODE",
+                code,
+                null,
+                false
+        ).onErrorResume(e -> Mono.empty());
     }
 
     private Mono<?> notifyData(Data data, String contentCode, WebhookConfiguration wh, Object payload) {
@@ -240,6 +273,35 @@ public class WebhookHelper {
                 null,
                 true
         );
+    }
+
+    private Mono<?> notifyDataFailure(Data data, String contentCode, WebhookConfiguration wh, Object payload, String errorMessage) {
+        String serializedPayload = serializePayload(payload);
+        String webhookName = (wh != null && wh.name() != null && !wh.name().isBlank()) ? wh.name() : "webhook";
+        String safeContentCode = contentCode != null ? contentCode : "";
+        String dataKey = (data != null && data.getKey() != null) ? data.getKey() : "";
+        String method = wh != null ? wh.normalizedMethod() : "";
+        String url = wh != null ? wh.url() : "";
+        String description = String.format(
+                "[%s] %s %s (content=%s, dataKey=%s) -> failed: %s | payload: %s",
+                webhookName,
+                method,
+                url,
+                safeContentCode,
+                dataKey,
+                errorMessage,
+                serializedPayload
+        );
+
+        return notificationService.create(
+                NotificationEnum.WEBHOOK,
+                description,
+                null,
+                "DATA",
+                safeContentCode,
+                null,
+                false
+        ).onErrorResume(e -> Mono.empty());
     }
 
     private String serializePayload(Object payload) {

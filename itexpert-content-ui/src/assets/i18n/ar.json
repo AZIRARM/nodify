@@ -314,6 +314,9 @@
   "NODE_PUBLICATION_HOSTORY": "سجل إصدارات العقد المنشورة",
   "NO_PUBLICATION_HISTORY": "لا يتوفر سجل نشر",
   "DEPLOY_TRIGGER_SUCCESS": "تم نشر المحتوى بنجاح عبر webhook/trigger",
+  "WEBHOOK": "Webhook",
+  "WEBHOOKS": "Webhooks",
+  "WATCH_DATAS": "مراقبة بيانات المحتوى",
 
   "_NOTIFICATIONS": "=== الإشعارات ===",
   "NOTIFICATIONS": "إشعارات",

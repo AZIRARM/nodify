@@ -314,6 +314,9 @@
   "NODE_PUBLICATION_HOSTORY": "Histórico de versões de nós publicados",
   "NO_PUBLICATION_HISTORY": "Nenhum histórico de publicação disponível",
   "DEPLOY_TRIGGER_SUCCESS": "Publicação acionada com sucesso via webhook/trigger",
+  "WEBHOOK": "Webhook",
+  "WEBHOOKS": "Webhooks",
+  "WATCH_DATAS": "Monitorizar os dados do conteúdo",
 
   "_NOTIFICATIONS": "=== NOTIFICAÇÕES ===",
   "NOTIFICATIONS": "Notificações",

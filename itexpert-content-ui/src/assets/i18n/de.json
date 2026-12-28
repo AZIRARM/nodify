@@ -314,6 +314,9 @@
   "NODE_PUBLICATION_HOSTORY": "Versionsverlauf veröffentlichter Knoten",
   "NO_PUBLICATION_HISTORY": "Kein Veröffentlichungsverlauf verfügbar",
   "DEPLOY_TRIGGER_SUCCESS": "Veröffentlichung erfolgreich über Webhook/Trigger ausgelöst",
+  "WEBHOOK": "Webhook",
+  "WEBHOOKS": "Webhooks",
+  "WATCH_DATAS": "Inhaltsdaten überwachen",
 
   "_NOTIFICATIONS": "=== BENACHRICHTIGUNGEN ===",
   "NOTIFICATIONS": "Benachrichtigungen",

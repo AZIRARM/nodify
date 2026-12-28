@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.itexpert.content.core.handlers.NotificationHandler;
 import com.itexpert.content.lib.enums.NotificationEnum;
 import com.itexpert.content.lib.models.ContentNode;
+import com.itexpert.content.lib.models.Data;
 import com.itexpert.content.lib.models.Notification;
 import com.itexpert.content.lib.models.WebhookConfiguration;
 import org.junit.jupiter.api.BeforeEach;
@@ -179,7 +180,7 @@ class WebhookHelperTest {
     }
 
     @Test
-    void sendSingleWebhook_shouldError_whenHttpMethodIsInvalid() {
+    void sendSingleWebhook_shouldErrorAndNotifyFailure_whenHttpMethodIsInvalid() {
         ContentNode source = new ContentNode();
         source.setCode("DOC-1");
 
@@ -191,7 +192,121 @@ class WebhookHelperTest {
                 .expectError(IllegalArgumentException.class)
                 .verify();
 
-        verify(notificationService, never()).create(any(), any(), any(), any(), any(), any(), any());
+        ArgumentCaptor<String> descCaptor = ArgumentCaptor.forClass(String.class);
+        verify(notificationService, times(1)).create(
+                eq(NotificationEnum.WEBHOOK),
+                descCaptor.capture(),
+                isNull(),
+                eq("CONTENT_NODE"),
+                eq("DOC-1"),
+                isNull(),
+                eq(false)
+        );
+        assertTrue(descCaptor.getValue().contains("failed:"));
+    }
+
+    @Test
+    void sendSingleWebhook_shouldNotifyFailureWithRawError_whenRequestFails() {
+        ContentNode source = new ContentNode();
+        source.setCode("ARTICLE-ERR");
+
+        WebhookConfiguration wh = new WebhookConfiguration(
+                "err-hook",
+                "https://hooks.example.org/err",
+                null,
+                "POST",
+                "app-err",
+                false
+        );
+
+        when(responseSpec.toBodilessEntity()).thenReturn(Mono.error(new RuntimeException("500 body=boom")));
+
+        StepVerifier.create(webhookHelper.sendSingleWebhook(source, wh))
+                .expectErrorMessage("500 body=boom")
+                .verify();
+
+        ArgumentCaptor<String> descCaptor = ArgumentCaptor.forClass(String.class);
+        verify(notificationService, times(1)).create(
+                eq(NotificationEnum.WEBHOOK),
+                descCaptor.capture(),
+                isNull(),
+                eq("CONTENT_NODE"),
+                eq("ARTICLE-ERR"),
+                isNull(),
+                eq(false)
+        );
+        assertTrue(descCaptor.getValue().contains("500 body=boom"));
+    }
+
+    @Test
+    void sendDataWebhook_shouldSendPayloadWithHeadersAndNotifySuccess() {
+        Data data = new Data();
+        data.setKey("data-key-1");
+        data.setContentNodeCode("NODE-1");
+
+        WebhookConfiguration wh = new WebhookConfiguration(
+                "data-hook",
+                "https://hooks.example.org/data",
+                "secret-data",
+                "PUT",
+                "app-data",
+                true
+        );
+
+        StepVerifier.create(webhookHelper.sendDataWebhook(data, "NODE-1", wh))
+                .verifyComplete();
+
+        verify(webClient).method(HttpMethod.PUT);
+        verify(requestBodyUriSpec).uri("https://hooks.example.org/data");
+        verify(requestBodySpec).header("X-Content-Code", "NODE-1");
+        verify(requestBodySpec).header("X-Api-Key", "secret-data");
+        verify(requestBodySpec).bodyValue(data);
+
+        ArgumentCaptor<String> descCaptor = ArgumentCaptor.forClass(String.class);
+        verify(notificationService, times(1)).create(
+                eq(NotificationEnum.WEBHOOK),
+                descCaptor.capture(),
+                isNull(),
+                eq("DATA"),
+                eq("NODE-1"),
+                isNull(),
+                eq(true)
+        );
+        assertTrue(descCaptor.getValue().contains("data-key-1"));
+    }
+
+    @Test
+    void sendDataWebhook_shouldNotifyFailureWithRawError_whenRequestFails() {
+        Data data = new Data();
+        data.setKey("data-key-err");
+        data.setContentNodeCode("NODE-ERR");
+
+        WebhookConfiguration wh = new WebhookConfiguration(
+                "data-err-hook",
+                "https://hooks.example.org/data-err",
+                null,
+                "DELETE",
+                "app-data",
+                true
+        );
+
+        when(responseSpec.toBodilessEntity()).thenReturn(Mono.error(new RuntimeException("404 body=not found")));
+
+        StepVerifier.create(webhookHelper.sendDataWebhook(data, "NODE-ERR", wh))
+                .expectErrorMessage("404 body=not found")
+                .verify();
+
+        ArgumentCaptor<String> descCaptor = ArgumentCaptor.forClass(String.class);
+        verify(notificationService, times(1)).create(
+                eq(NotificationEnum.WEBHOOK),
+                descCaptor.capture(),
+                isNull(),
+                eq("DATA"),
+                eq("NODE-ERR"),
+                isNull(),
+                eq(false)
+        );
+        assertTrue(descCaptor.getValue().contains("404 body=not found"));
     }
 
     @Test
@@ -225,6 +340,15 @@ class WebhookHelperTest {
                 .assertNext(res -> assertEquals("PAGE-MULTI", res.getCode()))
                 .verifyComplete();
 
+        verify(notificationService, times(1)).create(
+                eq(NotificationEnum.WEBHOOK),
+                any(),
+                any(),
+                eq("CONTENT_NODE"),
+                eq("PAGE-MULTI"),
+                any(),
+                eq(false)
+        );
         verify(notificationService, times(1)).create(
                 eq(NotificationEnum.WEBHOOK),
                 any(),
@@ -268,8 +392,18 @@ class WebhookHelperTest {
                 eq("CONTENT_NODE"),
                 eq("NODE_1"),
                 isNull(),
+                eq(false)
+        );
+        verify(notificationService, times(2)).create(
+                eq(NotificationEnum.WEBHOOK),
+                any(),
+                isNull(),
+                eq("CONTENT_NODE"),
+                eq("NODE_1"),
+                isNull(),
                 eq(true)
         );
+
     }
 
     @Test
