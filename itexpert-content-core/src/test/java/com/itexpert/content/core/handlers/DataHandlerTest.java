@@ -5,8 +5,8 @@ import com.itexpert.content.core.mappers.ContentNodeMapper;
 import com.itexpert.content.core.mappers.DataMapper;
 import com.itexpert.content.core.repositories.ContentNodeRepository;
 import com.itexpert.content.core.repositories.DataRepository;
+import com.itexpert.content.lib.entities.ContentNode;
 import com.itexpert.content.lib.enums.StatusEnum;
-import com.itexpert.content.lib.models.ContentNode;
 import com.itexpert.content.lib.models.Data;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,25 +37,22 @@ class DataHandlerTest {
     private DataRepository dataRepository;
 
     @Mock
-    private ContentNodeHandler contentNodeHandler;
-
-    @Mock
     private DataMapper dataMapper;
 
     @Mock
     private WebhookHelper webhookHelper;
 
     @Mock
-    private  ContentNodeRepository contentNodeRepository;
+    private ContentNodeRepository contentNodeRepository;
 
     @Mock
-    private  ContentNodeMapper contentNodeMapper;
+    private ContentNodeMapper contentNodeMapper;
 
     private DataHandler dataHandler;
 
     @BeforeEach
     void setUp() {
-        dataHandler = new DataHandler(dataRepository, dataMapper, webhookHelper,  contentNodeRepository , contentNodeMapper);
+        dataHandler = new DataHandler(dataRepository, dataMapper, webhookHelper, contentNodeRepository, contentNodeMapper);
     }
 
     @Test
@@ -97,8 +94,6 @@ class DataHandlerTest {
         com.itexpert.content.lib.entities.Data mappedEntity = new com.itexpert.content.lib.entities.Data();
         com.itexpert.content.lib.entities.Data savedEntity = new com.itexpert.content.lib.entities.Data();
         Data savedModel = new Data();
-        savedModel.setId(input.getId());
-        savedModel.setKey(input.getKey());
         savedModel.setContentNodeCode("NODE_1");
 
         ContentNode node = new ContentNode();
@@ -107,7 +102,7 @@ class DataHandlerTest {
         when(dataMapper.fromModel(input)).thenReturn(mappedEntity);
         when(dataRepository.save(mappedEntity)).thenReturn(Mono.just(savedEntity));
         when(dataMapper.fromEntity(savedEntity)).thenReturn(savedModel);
-        when(contentNodeHandler.findByCodeAndStatus("NODE_1", StatusEnum.PUBLISHED.name()))
+        when(contentNodeRepository.findByCodeAndStatus("NODE_1", StatusEnum.PUBLISHED.name()))
                 .thenReturn(Mono.just(node));
 
         StepVerifier.create(dataHandler.save(input))
@@ -143,7 +138,7 @@ class DataHandlerTest {
         when(dataMapper.fromModel(input)).thenReturn(mappedEntity);
         when(dataRepository.save(mappedEntity)).thenReturn(Mono.just(savedEntity));
         when(dataMapper.fromEntity(savedEntity)).thenReturn(savedModel);
-        when(contentNodeHandler.findByCodeAndStatus("NODE_2", StatusEnum.PUBLISHED.name()))
+        when(contentNodeRepository.findByCodeAndStatus("NODE_2", StatusEnum.PUBLISHED.name()))
                 .thenReturn(Mono.empty());
 
         StepVerifier.create(dataHandler.save(input))
@@ -159,6 +154,8 @@ class DataHandlerTest {
     @Test
     void deleteAllByContentNodeCodeShouldReturnBoolean() {
         when(dataRepository.deleteAllByContentNodeCode("NODE_1")).thenReturn(Mono.just(true));
+        when(contentNodeRepository.findByCodeAndStatus("NODE_1", StatusEnum.PUBLISHED.name()))
+                .thenReturn(Mono.empty());
 
         StepVerifier.create(dataHandler.deleteAllByContentNodeCode("NODE_1"))
                 .expectNext(true)
@@ -168,7 +165,16 @@ class DataHandlerTest {
     @Test
     void deleteShouldReturnTrueWhenDeleted() {
         UUID id = UUID.randomUUID();
+        com.itexpert.content.lib.entities.Data entity = new com.itexpert.content.lib.entities.Data();
+        entity.setContentNodeCode("NODE_1");
+        Data model = new Data();
+        model.setContentNodeCode("NODE_1");
+
+        when(dataRepository.findById(id)).thenReturn(Mono.just(entity));
+        when(dataMapper.fromEntity(entity)).thenReturn(model);
         when(dataRepository.deleteById(id)).thenReturn(Mono.empty());
+        when(contentNodeRepository.findByCodeAndStatus("NODE_1", StatusEnum.PUBLISHED.name()))
+                .thenReturn(Mono.empty());
 
         StepVerifier.create(dataHandler.delete(id))
                 .expectNext(true)

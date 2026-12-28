@@ -5,10 +5,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.itexpert.content.core.handlers.NotificationHandler;
 import com.itexpert.content.lib.enums.NotificationEnum;
 import com.itexpert.content.lib.models.ContentNode;
+import com.itexpert.content.lib.models.Data;
 import com.itexpert.content.lib.models.WebhookConfiguration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -63,7 +63,6 @@ public class WebhookHelper {
                 )
                 .then(Mono.just(model));
     }
-
 
     private String resolveAppName(WebhookConfiguration wh) {
         if (wh.appName() != null && !wh.appName().isBlank()) {
@@ -126,31 +125,118 @@ public class WebhookHelper {
                             response.getStatusCode(),
                             payload
                     );
-                    return notify(sourceModel, wh, payload);
+                    return notifyContent(sourceModel, wh, payload);
                 })
                 .then();
     }
 
-    private Mono<?> notify(ContentNode sourceModel, WebhookConfiguration wh, Object payload) {
+    public Mono<Void> sendDataWebhook(Data data, String contentCode, WebhookConfiguration wh) {
+        HttpMethod httpMethod;
+        try {
+            httpMethod = HttpMethod.valueOf(wh.normalizedMethod());
+        } catch (IllegalArgumentException ex) {
+            return Mono.error(new IllegalArgumentException("Invalid HTTP method: " + wh.normalizedMethod(), ex));
+        }
+
+        Object payload = data != null ? data : Map.of();
+
+        WebClient.RequestBodySpec requestSpec = webClient
+                .method(httpMethod)
+                .uri(wh.url())
+                .contentType(MediaType.APPLICATION_JSON)
+                .header("X-Content-Code", contentCode != null ? contentCode : "");
+
+        if (wh.secret() != null && !wh.secret().isBlank()) {
+            requestSpec = requestSpec.header("X-Api-Key", wh.secret().trim());
+        }
+
+        log.info(
+                "Sending data webhook name={} appName={} method={} url={} contentCode={} payload={}",
+                wh.name(),
+                wh.appName(),
+                httpMethod,
+                wh.url(),
+                contentCode,
+                payload
+        );
+
+        return requestSpec
+                .bodyValue(payload)
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, resp ->
+                        resp.bodyToMono(String.class)
+                                .defaultIfEmpty("")
+                                .flatMap(body -> Mono.error(new RuntimeException(
+                                        resp.statusCode() + " body=" + body))))
+                .toBodilessEntity()
+                .flatMap(response -> {
+                    log.info(
+                            "Data webhook delivered name={} appName={} url={} contentCode={} status={}",
+                            wh.name(),
+                            wh.appName(),
+                            wh.url(),
+                            contentCode,
+                            response.getStatusCode()
+                    );
+                    return notifyData(data, contentCode, wh, payload);
+                })
+                .then();
+    }
+
+    private Mono<?> notifyContent(ContentNode sourceModel, WebhookConfiguration wh, Object payload) {
         String serializedPayload = serializePayload(payload);
         String webhookName = (wh.name() != null && !wh.name().isBlank()) ? wh.name() : "webhook";
+        String code = sourceModel != null ? sourceModel.getCode() : "";
         String description = String.format(
                 "[%s] %s %s (source=%s) -> sent: %s",
                 webhookName,
                 wh.normalizedMethod(),
                 wh.url(),
-                sourceModel.getCode(),
+                code,
                 serializedPayload
         );
 
-        log.debug("Creating notification for webhook name={} sourceContentCode={}", webhookName, sourceModel.getCode());
+        log.debug("Creating notification for webhook name={} sourceContentCode={}", webhookName, code);
 
         return notificationService.create(
                 NotificationEnum.WEBHOOK,
                 description,
                 null,
                 "CONTENT_NODE",
-                sourceModel.getCode(),
+                code,
+                null,
+                true
+        );
+    }
+
+    private Mono<?> notifyData(Data data, String contentCode, WebhookConfiguration wh, Object payload) {
+        String serializedPayload = serializePayload(payload);
+        String webhookName = (wh.name() != null && !wh.name().isBlank()) ? wh.name() : "webhook";
+        String safeContentCode = contentCode != null ? contentCode : "";
+        String dataKey = (data != null && data.getKey() != null) ? data.getKey() : "";
+        String description = String.format(
+                "[%s] %s %s (content=%s, dataKey=%s) -> sent: %s",
+                webhookName,
+                wh.normalizedMethod(),
+                wh.url(),
+                safeContentCode,
+                dataKey,
+                serializedPayload
+        );
+
+        log.debug(
+                "Creating notification for data webhook name={} contentCode={} dataKey={}",
+                webhookName,
+                safeContentCode,
+                dataKey
+        );
+
+        return notificationService.create(
+                NotificationEnum.WEBHOOK,
+                description,
+                null,
+                "DATA",
+                safeContentCode,
                 null,
                 true
         );

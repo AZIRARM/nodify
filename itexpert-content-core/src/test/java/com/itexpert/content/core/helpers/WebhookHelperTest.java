@@ -4,13 +4,16 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.itexpert.content.core.handlers.NotificationHandler;
 import com.itexpert.content.lib.enums.NotificationEnum;
 import com.itexpert.content.lib.models.ContentNode;
-import com.itexpert.content.lib.models.Data;
 import com.itexpert.content.lib.models.Notification;
 import com.itexpert.content.lib.models.WebhookConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.http.*;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.reactive.function.client.ClientRequest;
 import org.springframework.web.reactive.function.client.ClientResponse;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -23,9 +26,19 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 class WebhookHelperTest {
 
@@ -58,6 +71,7 @@ class WebhookHelperTest {
         when(requestBodySpec.header(any(String.class), any(String.class))).thenReturn(requestBodySpec);
         when(requestBodySpec.bodyValue(any())).thenReturn(requestHeadersSpec);
         when(requestHeadersSpec.retrieve()).thenReturn(responseSpec);
+        when(responseSpec.onStatus(any(), any())).thenReturn(responseSpec);
         when(responseSpec.toBodilessEntity()).thenReturn(Mono.just(ResponseEntity.ok().build()));
 
         Notification notification = Notification.builder()
@@ -99,7 +113,7 @@ class WebhookHelperTest {
     }
 
     @Test
-    void sendSingleWebhook_shouldSendPayloadWithConfiguredContentCodeAndAppNameAndBearerHeader() {
+    void sendSingleWebhook_shouldSendPayloadWithConfiguredContentCodeAndAppNameAndApiKeyHeader() {
         ContentNode source = new ContentNode();
         source.setCode("ARTICLE-1");
 
@@ -117,7 +131,7 @@ class WebhookHelperTest {
 
         verify(webClient).method(HttpMethod.POST);
         verify(requestBodyUriSpec).uri("https://hooks.example.org/ssg");
-        verify(requestBodySpec).header(HttpHeaders.AUTHORIZATION, "Bearer secret-token-123");
+        verify(requestBodySpec).header("X-Api-Key", "secret-token-123");
 
         Map<String, Object> sentPayload = capturePayload();
         assertEquals("nodify-ssg", sentPayload.get("appName"));
@@ -156,6 +170,7 @@ class WebhookHelperTest {
                 .verifyComplete();
 
         verify(webClient).method(HttpMethod.POST);
+        verify(requestBodySpec, never()).header(eq("X-Api-Key"), any());
         verify(requestBodySpec, never()).header(eq(HttpHeaders.AUTHORIZATION), any());
 
         Map<String, Object> sentPayload = capturePayload();
@@ -282,7 +297,7 @@ class WebhookHelperTest {
 
         assertNotNull(captured.get());
         assertEquals(HttpMethod.POST, captured.get().method());
-        assertEquals("Bearer my-secret", captured.get().headers().getFirst(HttpHeaders.AUTHORIZATION));
+        assertEquals("my-secret", captured.get().headers().getFirst("X-Api-Key"));
     }
 
     @Test
@@ -307,5 +322,4 @@ class WebhookHelperTest {
         assertEquals(0, calls.get());
         verifyNoInteractions(notificationService);
     }
-
 }
