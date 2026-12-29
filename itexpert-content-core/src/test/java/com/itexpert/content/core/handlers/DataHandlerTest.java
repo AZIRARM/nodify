@@ -8,6 +8,7 @@ import com.itexpert.content.core.repositories.DataRepository;
 import com.itexpert.content.lib.entities.ContentNode;
 import com.itexpert.content.lib.enums.StatusEnum;
 import com.itexpert.content.lib.models.Data;
+import com.itexpert.content.lib.models.WebhookConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,6 +21,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -27,6 +29,8 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -188,5 +192,257 @@ class DataHandlerTest {
         StepVerifier.create(dataHandler.countByContentNodeCode("NODE_1"))
                 .expectNext(5L)
                 .verifyComplete();
+    }
+
+    @Test
+    void saveShouldTriggerWebhookWithPostMethodOnCreate() {
+        Data input = new Data();
+        input.setContentNodeCode("NODE_1");
+
+        com.itexpert.content.lib.entities.Data mappedEntity = new com.itexpert.content.lib.entities.Data();
+        com.itexpert.content.lib.entities.Data savedEntity = new com.itexpert.content.lib.entities.Data();
+        Data savedModel = new Data();
+        savedModel.setContentNodeCode("NODE_1");
+
+        WebhookConfiguration webhook = buildWebhook("POST", true);
+
+        ContentNode node = new ContentNode();
+        node.setCode("NODE_1");
+        node.setWebhooks(List.of(webhook));
+
+        when(dataMapper.fromModel(input)).thenReturn(mappedEntity);
+        when(dataRepository.save(mappedEntity)).thenReturn(Mono.just(savedEntity));
+        when(dataMapper.fromEntity(savedEntity)).thenReturn(savedModel);
+        when(contentNodeRepository.findByCodeAndStatus("NODE_1", StatusEnum.PUBLISHED.name()))
+                .thenReturn(Mono.just(node));
+        when(webhookHelper.sendDataWebhook(savedModel, "NODE_1", webhook))
+                .thenReturn(Mono.empty());
+
+        StepVerifier.create(dataHandler.save(input))
+                .expectNext(savedModel)
+                .verifyComplete();
+
+        verify(webhookHelper, times(1)).sendDataWebhook(savedModel, "NODE_1", webhook);
+    }
+
+    @Test
+    void saveShouldTriggerWebhookWithPutMethodOnUpdate() {
+        UUID existingId = UUID.randomUUID();
+
+        Data input = new Data();
+        input.setId(existingId);
+        input.setKey("existing-key");
+        input.setContentNodeCode("NODE_1");
+
+        com.itexpert.content.lib.entities.Data mappedEntity = new com.itexpert.content.lib.entities.Data();
+        com.itexpert.content.lib.entities.Data savedEntity = new com.itexpert.content.lib.entities.Data();
+        Data savedModel = new Data();
+        savedModel.setId(existingId);
+        savedModel.setKey("existing-key");
+        savedModel.setContentNodeCode("NODE_1");
+
+        WebhookConfiguration webhook = buildWebhook("PUT", true);
+
+        ContentNode node = new ContentNode();
+        node.setCode("NODE_1");
+        node.setWebhooks(List.of(webhook));
+
+        when(dataMapper.fromModel(input)).thenReturn(mappedEntity);
+        when(dataRepository.save(mappedEntity)).thenReturn(Mono.just(savedEntity));
+        when(dataMapper.fromEntity(savedEntity)).thenReturn(savedModel);
+        when(contentNodeRepository.findByCodeAndStatus("NODE_1", StatusEnum.PUBLISHED.name()))
+                .thenReturn(Mono.just(node));
+        when(webhookHelper.sendDataWebhook(savedModel, "NODE_1", webhook))
+                .thenReturn(Mono.empty());
+
+        StepVerifier.create(dataHandler.save(input))
+                .expectNext(savedModel)
+                .verifyComplete();
+
+        verify(webhookHelper, times(1)).sendDataWebhook(savedModel, "NODE_1", webhook);
+    }
+
+    @Test
+    void saveShouldNotTriggerWebhookWhenWatchDataIsFalse() {
+        Data input = new Data();
+        input.setContentNodeCode("NODE_1");
+
+        com.itexpert.content.lib.entities.Data mappedEntity = new com.itexpert.content.lib.entities.Data();
+        com.itexpert.content.lib.entities.Data savedEntity = new com.itexpert.content.lib.entities.Data();
+        Data savedModel = new Data();
+        savedModel.setContentNodeCode("NODE_1");
+
+        WebhookConfiguration webhook = buildWebhook("POST", false);
+
+        ContentNode node = new ContentNode();
+        node.setCode("NODE_1");
+        node.setWebhooks(List.of(webhook));
+
+        when(dataMapper.fromModel(input)).thenReturn(mappedEntity);
+        when(dataRepository.save(mappedEntity)).thenReturn(Mono.just(savedEntity));
+        when(dataMapper.fromEntity(savedEntity)).thenReturn(savedModel);
+        when(contentNodeRepository.findByCodeAndStatus("NODE_1", StatusEnum.PUBLISHED.name()))
+                .thenReturn(Mono.just(node));
+
+        StepVerifier.create(dataHandler.save(input))
+                .expectNext(savedModel)
+                .verifyComplete();
+
+        verify(webhookHelper, never()).sendDataWebhook(any(), any(), any());
+    }
+
+    @Test
+    void saveShouldNotTriggerWebhookWhenMethodDoesNotMatch() {
+        Data input = new Data();
+        input.setContentNodeCode("NODE_1");
+
+        com.itexpert.content.lib.entities.Data mappedEntity = new com.itexpert.content.lib.entities.Data();
+        com.itexpert.content.lib.entities.Data savedEntity = new com.itexpert.content.lib.entities.Data();
+        Data savedModel = new Data();
+        savedModel.setContentNodeCode("NODE_1");
+
+        WebhookConfiguration webhook = buildWebhook("DELETE", true);
+
+        ContentNode node = new ContentNode();
+        node.setCode("NODE_1");
+        node.setWebhooks(List.of(webhook));
+
+        when(dataMapper.fromModel(input)).thenReturn(mappedEntity);
+        when(dataRepository.save(mappedEntity)).thenReturn(Mono.just(savedEntity));
+        when(dataMapper.fromEntity(savedEntity)).thenReturn(savedModel);
+        when(contentNodeRepository.findByCodeAndStatus("NODE_1", StatusEnum.PUBLISHED.name()))
+                .thenReturn(Mono.just(node));
+
+        StepVerifier.create(dataHandler.save(input))
+                .expectNext(savedModel)
+                .verifyComplete();
+
+        verify(webhookHelper, never()).sendDataWebhook(any(), any(), any());
+    }
+
+    @Test
+    void saveShouldNotTriggerWebhookWhenContentNodeNotPublished() {
+        Data input = new Data();
+        input.setContentNodeCode("NODE_1");
+
+        com.itexpert.content.lib.entities.Data mappedEntity = new com.itexpert.content.lib.entities.Data();
+        com.itexpert.content.lib.entities.Data savedEntity = new com.itexpert.content.lib.entities.Data();
+        Data savedModel = new Data();
+        savedModel.setContentNodeCode("NODE_1");
+
+        when(dataMapper.fromModel(input)).thenReturn(mappedEntity);
+        when(dataRepository.save(mappedEntity)).thenReturn(Mono.just(savedEntity));
+        when(dataMapper.fromEntity(savedEntity)).thenReturn(savedModel);
+        when(contentNodeRepository.findByCodeAndStatus("NODE_1", StatusEnum.PUBLISHED.name()))
+                .thenReturn(Mono.empty());
+
+        StepVerifier.create(dataHandler.save(input))
+                .expectNext(savedModel)
+                .verifyComplete();
+
+        verify(webhookHelper, never()).sendDataWebhook(any(), any(), any());
+    }
+
+    @Test
+    void saveShouldIgnoreWebhookErrors() {
+        Data input = new Data();
+        input.setContentNodeCode("NODE_1");
+
+        com.itexpert.content.lib.entities.Data mappedEntity = new com.itexpert.content.lib.entities.Data();
+        com.itexpert.content.lib.entities.Data savedEntity = new com.itexpert.content.lib.entities.Data();
+        Data savedModel = new Data();
+        savedModel.setContentNodeCode("NODE_1");
+
+        WebhookConfiguration webhook = buildWebhook("POST", true);
+
+        ContentNode node = new ContentNode();
+        node.setCode("NODE_1");
+        node.setWebhooks(List.of(webhook));
+
+        when(dataMapper.fromModel(input)).thenReturn(mappedEntity);
+        when(dataRepository.save(mappedEntity)).thenReturn(Mono.just(savedEntity));
+        when(dataMapper.fromEntity(savedEntity)).thenReturn(savedModel);
+        when(contentNodeRepository.findByCodeAndStatus("NODE_1", StatusEnum.PUBLISHED.name()))
+                .thenReturn(Mono.just(node));
+        when(webhookHelper.sendDataWebhook(savedModel, "NODE_1", webhook))
+                .thenReturn(Mono.error(new RuntimeException("webhook down")));
+
+        StepVerifier.create(dataHandler.save(input))
+                .expectNext(savedModel)
+                .verifyComplete();
+    }
+
+    @Test
+    void deleteShouldTriggerWebhookWithDeleteMethod() {
+        UUID id = UUID.randomUUID();
+        com.itexpert.content.lib.entities.Data entity = new com.itexpert.content.lib.entities.Data();
+        entity.setContentNodeCode("NODE_1");
+        Data model = new Data();
+        model.setContentNodeCode("NODE_1");
+
+        WebhookConfiguration webhook = buildWebhook("DELETE", true);
+
+        ContentNode node = new ContentNode();
+        node.setCode("NODE_1");
+        node.setWebhooks(List.of(webhook));
+
+        when(dataRepository.findById(id)).thenReturn(Mono.just(entity));
+        when(dataMapper.fromEntity(entity)).thenReturn(model);
+        when(dataRepository.deleteById(id)).thenReturn(Mono.empty());
+        when(contentNodeRepository.findByCodeAndStatus("NODE_1", StatusEnum.PUBLISHED.name()))
+                .thenReturn(Mono.just(node));
+        when(webhookHelper.sendDataWebhook(model, "NODE_1", webhook))
+                .thenReturn(Mono.empty());
+
+        StepVerifier.create(dataHandler.delete(id))
+                .expectNext(true)
+                .verifyComplete();
+
+        verify(webhookHelper, times(1)).sendDataWebhook(model, "NODE_1", webhook);
+    }
+
+    @Test
+    void deleteAllByContentNodeCodeShouldTriggerWebhookWithDeleteMethod() {
+        WebhookConfiguration webhook = buildWebhook("DELETE", true);
+
+        ContentNode node = new ContentNode();
+        node.setCode("NODE_1");
+        node.setWebhooks(List.of(webhook));
+
+        when(dataRepository.deleteAllByContentNodeCode("NODE_1")).thenReturn(Mono.just(true));
+        when(contentNodeRepository.findByCodeAndStatus("NODE_1", StatusEnum.PUBLISHED.name()))
+                .thenReturn(Mono.just(node));
+        when(webhookHelper.sendDataWebhook(any(Data.class), eq("NODE_1"), eq(webhook)))
+                .thenReturn(Mono.empty());
+
+        StepVerifier.create(dataHandler.deleteAllByContentNodeCode("NODE_1"))
+                .expectNext(true)
+                .verifyComplete();
+
+        ArgumentCaptor<Data> dataCaptor = ArgumentCaptor.forClass(Data.class);
+        verify(webhookHelper).sendDataWebhook(dataCaptor.capture(), eq("NODE_1"), eq(webhook));
+        assertEquals("NODE_1", dataCaptor.getValue().getContentNodeCode());
+    }
+
+    @Test
+    void deleteAllByContentNodeCodeShouldNotTriggerWebhookWhenDeletedIsFalse() {
+        when(dataRepository.deleteAllByContentNodeCode("NODE_1")).thenReturn(Mono.just(false));
+
+        StepVerifier.create(dataHandler.deleteAllByContentNodeCode("NODE_1"))
+                .expectNext(false)
+                .verifyComplete();
+
+        verify(webhookHelper, never()).sendDataWebhook(any(), any(), any());
+    }
+
+    private WebhookConfiguration buildWebhook(String method, boolean watchData) {
+        return new WebhookConfiguration(
+                "wh-" + method,
+                "http://localhost/hook",
+                "secret",
+                method,
+                "app",
+                watchData
+        );
     }
 }

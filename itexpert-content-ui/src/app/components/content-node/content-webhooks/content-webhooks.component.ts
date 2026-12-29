@@ -16,7 +16,7 @@ export class ContentWebhooksComponent implements OnInit {
   private contentNodeService = inject(ContentNodeService);
 
   webhooks = signal<WebhookConfiguration[]>([]);
-  methods: string[] = ['POST', 'PUT', 'PATCH', 'DELETE', 'GET'];
+  methods: string[] = ['POST', 'PUT', 'DELETE'];
 
   ngOnInit(): void {
     const existing = (this.contentNode as ContentNode & { webhooks?: WebhookConfiguration[] }).webhooks ?? [];

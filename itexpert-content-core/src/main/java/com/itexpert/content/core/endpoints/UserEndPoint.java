@@ -25,47 +25,94 @@ public class UserEndPoint {
         this.userHandler = userHandler;
     }
 
+    private boolean isAdmin(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals(RoleEnum.ADMIN.name()));
+    }
+
     @GetMapping("/")
     public Flux<UserPost> findAll(Authentication authentication) {
-        var grantedAuthority = authentication.getAuthorities().stream().findFirst().get();
-
-        if (grantedAuthority.getAuthority().equals(RoleEnum.ADMIN.name())) {
+        if (isAdmin(authentication)) {
             return userHandler.findAll();
         }
         return Flux.empty();
     }
 
     @GetMapping(value = "/id/{id}")
-    public Mono<ResponseEntity<UserPost>> findById(@PathVariable UUID id) {
+    public Mono<ResponseEntity<UserPost>> findById(@PathVariable UUID id, Authentication authentication) {
+        if (!isAdmin(authentication)) {
+            return Mono.just(ResponseEntity.status(HttpStatus.FORBIDDEN).build());
+        }
         return userHandler.findById(id)
                 .map(ResponseEntity::ok)
                 .defaultIfEmpty(new ResponseEntity<>(HttpStatus.NOT_FOUND));
     }
 
     @GetMapping(value = "/email/{email}")
-    public Mono<ResponseEntity<UserPost>> findByEmail(@PathVariable String email) {
+    public Mono<ResponseEntity<UserPost>> findByEmail(@PathVariable String email, Authentication authentication) {
+        if (!isAdmin(authentication) && !authentication.getName().equals(email)) {
+            return Mono.just(ResponseEntity.status(HttpStatus.FORBIDDEN).build());
+        }
         return userHandler.findByEmail(email)
                 .map(ResponseEntity::ok)
                 .defaultIfEmpty(new ResponseEntity<>(HttpStatus.NOT_FOUND));
-
     }
 
-    // @RolesAllowed("ADMIN")
     @PostMapping("/")
-    public Mono<ResponseEntity<UserPost>> save(@RequestBody(required = true) UserPost user) {
-        return userHandler.save(user)
-                .map(ResponseEntity::ok);
+    public Mono<ResponseEntity<UserPost>> save(@RequestBody(required = true) UserPost user, Authentication authentication) {
+        if (isAdmin(authentication)) {
+            return userHandler.save(user)
+                    .map(ResponseEntity::ok);
+        }
+
+        if (user.getId() == null) {
+            return Mono.just(ResponseEntity.status(HttpStatus.FORBIDDEN).<UserPost>build());
+        }
+
+        return userHandler.findById(user.getId())
+                .flatMap(existing -> {
+                    if (!existing.getEmail().equals(authentication.getName())) {
+                        return Mono.just(ResponseEntity.status(HttpStatus.FORBIDDEN).<UserPost>build());
+                    }
+                    UserPost allowed = UserPost.builder()
+                            .id(existing.getId())
+                            .email(existing.getEmail())
+                            .password(existing.getPassword())
+                            .validated(existing.getValidated())
+                            .roles(existing.getRoles())
+                            .projects(existing.getProjects())
+                            .params(existing.getParams())
+                            .firstname(user.getFirstname())
+                            .lastname(user.getLastname())
+                            .build();
+                    return userHandler.save(allowed)
+                            .map(ResponseEntity::ok);
+                })
+                .defaultIfEmpty(ResponseEntity.status(HttpStatus.FORBIDDEN).<UserPost>build());
     }
 
     @PostMapping(value = "/password")
-    public Mono<ResponseEntity<Boolean>> changePassword(@RequestBody(required = true) UserPassword userPassword) {
-        return userHandler.changePassword(userPassword)
-                .map(ResponseEntity::ok);
+    public Mono<ResponseEntity<Boolean>> changePassword(@RequestBody(required = true) UserPassword userPassword, Authentication authentication) {
+        if (isAdmin(authentication)) {
+            return userHandler.changePassword(userPassword)
+                    .map(ResponseEntity::ok);
+        }
+        return userHandler.findById(UUID.fromString(userPassword.getUserId()))
+                .flatMap(user -> {
+                    if (user.getEmail().equals(authentication.getName())) {
+                        return userHandler.changePassword(userPassword)
+                                .map(ResponseEntity::ok);
+                    }
+                    return Mono.just(ResponseEntity.status(HttpStatus.FORBIDDEN).body(false));
+                })
+                .defaultIfEmpty(ResponseEntity.status(HttpStatus.FORBIDDEN).body(false));
     }
 
-    // @RolesAllowed("ADMIN")
     @DeleteMapping(value = "/id/{id}")
-    public Mono<ResponseEntity<Boolean>> delete(@PathVariable String id) {
+    public Mono<ResponseEntity<Boolean>> delete(@PathVariable String id, Authentication authentication) {
+        if (!isAdmin(authentication)) {
+            return Mono.just(ResponseEntity.status(HttpStatus.FORBIDDEN).body(false));
+        }
         return userHandler.delete(UUID.fromString(id))
                 .map(ResponseEntity::ok);
     }
@@ -77,5 +124,4 @@ public class UserEndPoint {
                 .map(ResponseEntity::ok)
                 .defaultIfEmpty(ResponseEntity.status(HttpStatus.CONFLICT).body(false));
     }
-
 }

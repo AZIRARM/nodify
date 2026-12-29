@@ -38,11 +38,30 @@
   border-radius: 4px;
   padding: 8px;
   margin-bottom: 8px;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.webhook-card + .webhook-card {
+  border-top: 1px solid #e0e0e0;
+}
+
+.webhook-delete {
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-start;
+  padding-top: 4px;
+}
+
+.webhook-body {
+  flex: 1;
+  min-width: 0;
 }
 
 .webhook-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 6px;
   align-items: center;
 }
@@ -56,9 +75,19 @@
   grid-column: span 2;
 }
 
-.delete-action {
+.webhook-row {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.webhook-row mat-form-field {
+  flex: 1;
+}
+
+.webhook-row mat-slide-toggle {
+  flex-shrink: 0;
 }
 
 .empty-state {

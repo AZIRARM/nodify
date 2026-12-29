@@ -80,13 +80,7 @@ public class WebhookHelper {
     }
 
     public Mono<Void> sendSingleWebhook(ContentNode sourceModel, WebhookConfiguration wh) {
-        HttpMethod httpMethod;
-        try {
-            httpMethod = HttpMethod.valueOf(wh.normalizedMethod());
-        } catch (IllegalArgumentException ex) {
-            return notifyContentFailure(sourceModel, wh, null, ex.getMessage())
-                    .then(Mono.error(new IllegalArgumentException("Invalid HTTP method: " + wh.normalizedMethod(), ex)));
-        }
+        HttpMethod httpMethod = HttpMethod.POST;
 
         Map<String, Object> payload = buildPayload(sourceModel, wh);
 

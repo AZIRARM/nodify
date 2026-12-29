@@ -34,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -70,7 +71,7 @@ class WebhookHelperTest {
         when(requestBodyUriSpec.uri(any(String.class))).thenReturn(requestBodySpec);
         when(requestBodySpec.contentType(any(MediaType.class))).thenReturn(requestBodySpec);
         when(requestBodySpec.header(any(String.class), any(String.class))).thenReturn(requestBodySpec);
-        when(requestBodySpec.bodyValue(any())).thenReturn(requestHeadersSpec);
+        doReturn(requestHeadersSpec).when(requestBodySpec).bodyValue(any());
         when(requestHeadersSpec.retrieve()).thenReturn(responseSpec);
         when(responseSpec.onStatus(any(), any())).thenReturn(responseSpec);
         when(responseSpec.toBodilessEntity()).thenReturn(Mono.just(ResponseEntity.ok().build()));
@@ -180,29 +181,37 @@ class WebhookHelperTest {
     }
 
     @Test
-    void sendSingleWebhook_shouldErrorAndNotifyFailure_whenHttpMethodIsInvalid() {
+    void sendSingleWebhook_shouldSendPostEvenWhenNormalizedMethodIsInvalid() {
         ContentNode source = new ContentNode();
         source.setCode("DOC-1");
 
         WebhookConfiguration wh = mock(WebhookConfiguration.class);
         when(wh.normalizedMethod()).thenReturn(null);
         when(wh.url()).thenReturn("https://hooks.example.org/bad");
+        when(wh.name()).thenReturn("wh");
+        when(wh.appName()).thenReturn("app");
+        when(wh.secret()).thenReturn(null);
+
+        WebClient.RequestBodySpec requestSpec = mock(WebClient.RequestBodySpec.class);
+        WebClient.RequestBodyUriSpec uriSpec = mock(WebClient.RequestBodyUriSpec.class);
+        WebClient.RequestHeadersSpec headersSpec = mock(WebClient.RequestHeadersSpec.class);
+        WebClient.ResponseSpec responseSpec = mock(WebClient.ResponseSpec.class);
+
+        when(webClient.method(HttpMethod.POST)).thenReturn(uriSpec);
+        when(uriSpec.uri(wh.url())).thenReturn(requestSpec);
+        when(requestSpec.contentType(MediaType.APPLICATION_JSON)).thenReturn(requestSpec);
+        doReturn(headersSpec).when(requestSpec).bodyValue(any());
+        when(headersSpec.retrieve()).thenReturn(responseSpec);
+        when(responseSpec.onStatus(any(), any())).thenReturn(responseSpec);
+        when(responseSpec.toBodilessEntity()).thenReturn(Mono.just(ResponseEntity.ok().build()));
+
+        when(notificationService.create(any(), any(), any(), any(), any(), any(), any()))
+                .thenReturn(Mono.empty());
 
         StepVerifier.create(webhookHelper.sendSingleWebhook(source, wh))
-                .expectError(IllegalArgumentException.class)
-                .verify();
+                .verifyComplete();
 
-        ArgumentCaptor<String> descCaptor = ArgumentCaptor.forClass(String.class);
-        verify(notificationService, times(1)).create(
-                eq(NotificationEnum.WEBHOOK),
-                descCaptor.capture(),
-                isNull(),
-                eq("CONTENT_NODE"),
-                eq("DOC-1"),
-                isNull(),
-                eq(false)
-        );
-        assertTrue(descCaptor.getValue().contains("failed:"));
+        verify(webClient, times(1)).method(HttpMethod.POST);
     }
 
     @Test
@@ -403,7 +412,6 @@ class WebhookHelperTest {
                 isNull(),
                 eq(true)
         );
-
     }
 
     @Test
@@ -455,5 +463,76 @@ class WebhookHelperTest {
 
         assertEquals(0, calls.get());
         verifyNoInteractions(notificationService);
+    }
+
+    @Test
+    void sendSingleWebhook_shouldSendPostAndNotifyOnSuccess() {
+        ContentNode source = new ContentNode();
+        source.setCode("DOC-1");
+
+        WebhookConfiguration wh = mock(WebhookConfiguration.class);
+        when(wh.url()).thenReturn("https://hooks.example.org/ok");
+        when(wh.name()).thenReturn("wh");
+        when(wh.appName()).thenReturn("app");
+        when(wh.secret()).thenReturn("secret");
+
+        WebClient.RequestBodyUriSpec uriSpec = mock(WebClient.RequestBodyUriSpec.class);
+        WebClient.RequestBodySpec requestSpec = mock(WebClient.RequestBodySpec.class);
+        WebClient.RequestHeadersSpec headersSpec = mock(WebClient.RequestHeadersSpec.class);
+        WebClient.ResponseSpec responseSpec = mock(WebClient.ResponseSpec.class);
+
+        when(webClient.method(HttpMethod.POST)).thenReturn(uriSpec);
+        when(uriSpec.uri(wh.url())).thenReturn(requestSpec);
+        when(requestSpec.contentType(MediaType.APPLICATION_JSON)).thenReturn(requestSpec);
+        when(requestSpec.header(eq("X-Api-Key"), eq("secret"))).thenReturn(requestSpec);
+        doReturn(headersSpec).when(requestSpec).bodyValue(any());
+        when(headersSpec.retrieve()).thenReturn(responseSpec);
+        when(responseSpec.onStatus(any(), any())).thenReturn(responseSpec);
+        when(responseSpec.toBodilessEntity()).thenReturn(Mono.just(ResponseEntity.ok().build()));
+
+        when(notificationService.create(any(), any(), any(), any(), any(), any(), any()))
+                .thenReturn(Mono.empty());
+
+        StepVerifier.create(webhookHelper.sendSingleWebhook(source, wh))
+                .verifyComplete();
+
+        verify(webClient, times(1)).method(HttpMethod.POST);
+        verify(notificationService, times(1)).create(any(), any(), any(), any(), eq("DOC-1"), any(), any());
+    }
+
+    @Test
+    void sendDataWebhook_shouldUseConfiguredMethodAndNotifyOnSuccess() {
+        Data data = new Data();
+        data.setKey("key-1");
+
+        WebhookConfiguration wh = mock(WebhookConfiguration.class);
+        when(wh.normalizedMethod()).thenReturn("PUT");
+        when(wh.url()).thenReturn("https://hooks.example.org/data");
+        when(wh.name()).thenReturn("wh");
+        when(wh.appName()).thenReturn("app");
+        when(wh.secret()).thenReturn(null);
+
+        WebClient.RequestBodyUriSpec uriSpec = mock(WebClient.RequestBodyUriSpec.class);
+        WebClient.RequestBodySpec requestSpec = mock(WebClient.RequestBodySpec.class);
+        WebClient.RequestHeadersSpec headersSpec = mock(WebClient.RequestHeadersSpec.class);
+        WebClient.ResponseSpec responseSpec = mock(WebClient.ResponseSpec.class);
+
+        when(webClient.method(HttpMethod.PUT)).thenReturn(uriSpec);
+        when(uriSpec.uri(wh.url())).thenReturn(requestSpec);
+        when(requestSpec.contentType(MediaType.APPLICATION_JSON)).thenReturn(requestSpec);
+        when(requestSpec.header(eq("X-Content-Code"), eq("NODE_1"))).thenReturn(requestSpec);
+        doReturn(headersSpec).when(requestSpec).bodyValue(any());
+        when(headersSpec.retrieve()).thenReturn(responseSpec);
+        when(responseSpec.onStatus(any(), any())).thenReturn(responseSpec);
+        when(responseSpec.toBodilessEntity()).thenReturn(Mono.just(ResponseEntity.ok().build()));
+
+        when(notificationService.create(any(), any(), any(), any(), any(), any(), any()))
+                .thenReturn(Mono.empty());
+
+        StepVerifier.create(webhookHelper.sendDataWebhook(data, "NODE_1", wh))
+                .verifyComplete();
+
+        verify(webClient, times(1)).method(HttpMethod.PUT);
+        verify(notificationService, times(1)).create(any(), any(), any(), any(), eq("NODE_1"), any(), any());
     }
 }
