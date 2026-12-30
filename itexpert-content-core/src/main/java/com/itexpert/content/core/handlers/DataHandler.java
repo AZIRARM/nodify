@@ -113,7 +113,7 @@ public class DataHandler {
                             .filter(wh -> wh != null
                                     && Boolean.TRUE.equals(wh.watchData())
                                     && expectedMethod.name().equalsIgnoreCase(wh.normalizedMethod()))
-                            .concatMap(wh -> webhookHelper.sendDataWebhook(data, contentNodeCode, wh)
+                            .concatMap(wh -> webhookHelper.sendDataWebhook(data, this.contentNodeMapper.fromEntity(content), wh)
                                     .onErrorResume(ex -> {
                                         log.warn(
                                                 "Data webhook failed method={} code={}: {}",

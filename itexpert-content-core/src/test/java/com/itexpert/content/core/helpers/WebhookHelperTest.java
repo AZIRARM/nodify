@@ -253,6 +253,11 @@ class WebhookHelperTest {
         data.setKey("data-key-1");
         data.setContentNodeCode("NODE-1");
 
+         ContentNode source = new ContentNode();
+         source.setCode("NODE-1");
+         source.setModifiedBy("user-1");
+         source.setVersion("1");
+
         WebhookConfiguration wh = new WebhookConfiguration(
                 "data-hook",
                 "https://hooks.example.org/data",
@@ -262,12 +267,12 @@ class WebhookHelperTest {
                 true
         );
 
-        StepVerifier.create(webhookHelper.sendDataWebhook(data, "NODE-1", wh))
+        StepVerifier.create(webhookHelper.sendDataWebhook(data, source, wh))
                 .verifyComplete();
 
         verify(webClient).method(HttpMethod.PUT);
         verify(requestBodyUriSpec).uri("https://hooks.example.org/data");
-        verify(requestBodySpec).header("X-Content-Code", "NODE-1");
+        verify(requestBodySpec).header("X-Content-Code", source.getCode());
         verify(requestBodySpec).header("X-Api-Key", "secret-data");
         verify(requestBodySpec).bodyValue(data);
 
@@ -290,6 +295,11 @@ class WebhookHelperTest {
         data.setKey("data-key-err");
         data.setContentNodeCode("NODE-ERR");
 
+        ContentNode source = new ContentNode();
+        source.setCode("NODE-ERR");
+        source.setModifiedBy("user-1");
+        source.setVersion("1");
+
         WebhookConfiguration wh = new WebhookConfiguration(
                 "data-err-hook",
                 "https://hooks.example.org/data-err",
@@ -301,7 +311,7 @@ class WebhookHelperTest {
 
         when(responseSpec.toBodilessEntity()).thenReturn(Mono.error(new RuntimeException("404 body=not found")));
 
-        StepVerifier.create(webhookHelper.sendDataWebhook(data, "NODE-ERR", wh))
+        StepVerifier.create(webhookHelper.sendDataWebhook(data, source, wh))
                 .expectErrorMessage("404 body=not found")
                 .verify();
 
@@ -311,7 +321,7 @@ class WebhookHelperTest {
                 descCaptor.capture(),
                 isNull(),
                 eq("DATA"),
-                eq("NODE-ERR"),
+                eq(source.getCode()),
                 isNull(),
                 eq(false)
         );
@@ -505,7 +515,13 @@ class WebhookHelperTest {
         Data data = new Data();
         data.setKey("key-1");
 
+
         WebhookConfiguration wh = mock(WebhookConfiguration.class);
+
+        ContentNode contentNode = new ContentNode();
+        contentNode.setCode("NODE_2");
+        contentNode.setWebhooks(List.of(wh));
+
         when(wh.normalizedMethod()).thenReturn("PUT");
         when(wh.url()).thenReturn("https://hooks.example.org/data");
         when(wh.name()).thenReturn("wh");
@@ -520,7 +536,7 @@ class WebhookHelperTest {
         when(webClient.method(HttpMethod.PUT)).thenReturn(uriSpec);
         when(uriSpec.uri(wh.url())).thenReturn(requestSpec);
         when(requestSpec.contentType(MediaType.APPLICATION_JSON)).thenReturn(requestSpec);
-        when(requestSpec.header(eq("X-Content-Code"), eq("NODE_1"))).thenReturn(requestSpec);
+        when(requestSpec.header(eq("X-Content-Code"), eq(contentNode.getCode()))).thenReturn(requestSpec);
         doReturn(headersSpec).when(requestSpec).bodyValue(any());
         when(headersSpec.retrieve()).thenReturn(responseSpec);
         when(responseSpec.onStatus(any(), any())).thenReturn(responseSpec);
@@ -529,7 +545,7 @@ class WebhookHelperTest {
         when(notificationService.create(any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(Mono.empty());
 
-        StepVerifier.create(webhookHelper.sendDataWebhook(data, "NODE_1", wh))
+        StepVerifier.create(webhookHelper.sendDataWebhook(data, contentNode, wh))
                 .verifyComplete();
 
         verify(webClient, times(1)).method(HttpMethod.PUT);

@@ -1,7 +1,5 @@
 package com.itexpert.content.api.helpers;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.itexpert.content.api.handlers.ContentDisplayHandler;
 import com.itexpert.content.api.mappers.ContentNodeMapper;
 import com.itexpert.content.api.repositories.ContentNodeRepository;
@@ -40,13 +38,11 @@ public class ContentHelper {
     private final PluginHelper pluginHelper;
 
     private static final Pattern CONTENT_PATTERN = Pattern.compile("\\$content\\(([^)]+)\\)");
-    private static final ObjectMapper JSON_MAPPER;
-    static {
-        JSON_MAPPER = new ObjectMapper();
-        JSON_MAPPER.configure(com.fasterxml.jackson.core.JsonGenerator.Feature.ESCAPE_NON_ASCII, false);
-    }
 
     public Mono<ContentNode> fillContents(ContentNode element, StatusEnum status, String translation) {
+        if (element != null) {
+            element.setContent(unescapeJsonOnce(element.getContent()));
+        }
         return this.fillContentFactory(element, status, translation)
                 .doOnError(e -> log.error(
                         "fillContents failed for code={} status={} translation={} — returning raw element",
@@ -77,14 +73,19 @@ public class ContentHelper {
                                 codes, status, element.getCode());
                     }
                     return Flux.fromIterable(children)
-                            .flatMap(child -> fillContentFactory(child, status, translation))
+                            .flatMap(child -> {
+                                if (child != null) {
+                                    child.setContent(unescapeJsonOnce(child.getContent()));
+                                }
+                                return fillContentFactory(child, status, translation);
+                            })
                             .collectList()
                             .flatMap(resolvedChildren -> {
                                 String newContent = element.getContent();
                                 for (ContentNode child : resolvedChildren) {
                                     newContent = newContent.replace(
                                             "$content(" + child.getCode() + ")",
-                                            renderAsJsonValue(child.getContent())
+                                            child.getContent() != null ? child.getContent() : ""
                                     );
                                 }
                                 element.setContent(newContent);
@@ -127,11 +128,9 @@ public class ContentHelper {
                                 element.getCode(), element.getParentCode(), status, lang);
                     }
 
-                    // 1) Toujours résoudre l'élément courant (ses propres Value/Translation)
                     element.setContent(this.translate(element, element.getTranslations(), lang));
                     element.setContent(this.fillValues(element, element.getValues()));
 
-                    // 2) Puis celles héritées des ancêtres
                     for (Node node : nodes) {
                         element.setContent(this.translate(element, node.getTranslations(), lang));
                         element.setContent(this.fillValues(element, node.getValues()));
@@ -153,15 +152,15 @@ public class ContentHelper {
                 if (!translation.getLanguage().trim().equalsIgnoreCase(defaultLanguage.trim())) {
                     continue;
                 }
-                String replacement = jsonEscape(translation.getValue());
-                if (replacement == null) {
+                String value = translation.getValue();
+                if (value == null) {
                     log.warn("Translation '{}' (lang={}) has null value on ContentNode code={} — $translate({}) left unresolved",
                             translation.getKey(), defaultLanguage, content.getCode(), translation.getKey());
                     continue;
                 }
                 content.setContent(content.getContent().replace(
                         "$translate(" + translation.getKey().trim() + ")",
-                        replacement
+                        value
                 ));
             }
         }
@@ -174,7 +173,7 @@ public class ContentHelper {
                 if (value.getKey() == null) {
                     continue;
                 }
-                String replacement = jsonEscape(value.getValue());
+                String replacement = value.getValue();
                 if (replacement == null) {
                     log.warn("Value '{}' is null on ContentNode code={} — $value({}) left unresolved",
                             value.getKey(), content.getCode(), value.getKey());
@@ -283,55 +282,14 @@ public class ContentHelper {
                 );
     }
 
-    /**
-     * Escapes a raw value for insertion INTO an existing JSON string.
-     * Returns {@code null} when {@code raw} is null — callers MUST check for null
-     * (String.replace throws NPE if replacement is null).
-     */
-    private String jsonEscape(String raw) {
-        if (raw == null) return null;
-        return raw.replace("\\", "\\\\")
-                .replace("\"", "\\\"")
-                .replace("\n", "\\n")
-                .replace("\r", "\\r")
-                .replace("\t", "\\t");
-    }
-
-    private String renderAsJsonValue(String raw) {
-        if (raw == null) return "null";
-
-        try {
-            JsonNode node = JSON_MAPPER.readTree(raw);
-
-            if (node.isTextual()) {
-                String innerText = node.asText();
-                try {
-                    JsonNode innerNode = JSON_MAPPER.readTree(innerText);
-                    return unescapeHtmlEntities(JSON_MAPPER.writeValueAsString(innerNode));
-                } catch (Exception innerEx) {
-                    try {
-                        return unescapeHtmlEntities(JSON_MAPPER.writeValueAsString(innerText));
-                    } catch (Exception ex) {
-                        return "\"" + jsonEscape(innerText) + "\"";
-                    }
-                }
-            }
-
-            return unescapeHtmlEntities(JSON_MAPPER.writeValueAsString(node));
-
-        } catch (Exception e) {
-            try {
-                return unescapeHtmlEntities(JSON_MAPPER.writeValueAsString(raw));
-            } catch (Exception ex) {
-                return "\"" + jsonEscape(raw) + "\"";
-            }
-        }
-    }
-
-    private String unescapeHtmlEntities(String json) {
-        if (json == null) return null;
-        return json.replace("\\u003E", ">")
-                .replace("\\u003C", "<")
-                .replace("\\u0026", "&");
+    private String unescapeJsonOnce(String input) {
+        if (input == null) return null;
+        return input
+                .replace("\\r\\n", "\n")
+                .replace("\\n", "\n")
+                .replace("\\r", "\r")
+                .replace("\\t", "\t")
+                .replace("\\\"", "\"")
+                .replace("\\/", "/");
     }
 }

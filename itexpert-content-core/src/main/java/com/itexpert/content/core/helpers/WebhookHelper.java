@@ -127,12 +127,12 @@ public class WebhookHelper {
                 .then();
     }
 
-    public Mono<Void> sendDataWebhook(Data data, String contentCode, WebhookConfiguration wh) {
+    public Mono<Void> sendDataWebhook(Data data, ContentNode content, WebhookConfiguration wh) {
         HttpMethod httpMethod;
         try {
             httpMethod = HttpMethod.valueOf(wh.normalizedMethod());
         } catch (IllegalArgumentException ex) {
-            return notifyDataFailure(data, contentCode, wh, null, ex.getMessage())
+            return notifyDataFailure(data, content, wh, null, ex.getMessage())
                     .then(Mono.error(new IllegalArgumentException("Invalid HTTP method: " + wh.normalizedMethod(), ex)));
         }
 
@@ -142,7 +142,7 @@ public class WebhookHelper {
                 .method(httpMethod)
                 .uri(wh.url())
                 .contentType(MediaType.APPLICATION_JSON)
-                .header("X-Content-Code", contentCode != null ? contentCode : "");
+                .header("X-Content-Code", content.getCode() != null ? content.getCode() : "");
 
         if (wh.secret() != null && !wh.secret().isBlank()) {
             requestSpec = requestSpec.header("X-Api-Key", wh.secret().trim());
@@ -154,7 +154,7 @@ public class WebhookHelper {
                 wh.appName(),
                 httpMethod,
                 wh.url(),
-                contentCode,
+                content.getCode(),
                 payload
         );
 
@@ -173,12 +173,12 @@ public class WebhookHelper {
                             wh.name(),
                             wh.appName(),
                             wh.url(),
-                            contentCode,
+                            content.getCode(),
                             response.getStatusCode()
                     );
-                    return notifyData(data, contentCode, wh, payload);
+                    return notifyData(data, content, wh, payload);
                 })
-                .onErrorResume(ex -> notifyDataFailure(data, contentCode, wh, payload, ex.getMessage())
+                .onErrorResume(ex -> notifyDataFailure(data, content, wh, payload, ex.getMessage())
                         .then(Mono.error(ex)))
                 .then();
     }
@@ -186,13 +186,15 @@ public class WebhookHelper {
     private Mono<?> notifyContent(ContentNode sourceModel, WebhookConfiguration wh, Object payload) {
         String serializedPayload = serializePayload(payload);
         String webhookName = (wh.name() != null && !wh.name().isBlank()) ? wh.name() : "webhook";
+        String application = (wh.appName() != null && !wh.appName().isBlank()) ? wh.appName() : "xxx";
         String code = sourceModel != null ? sourceModel.getCode() : "";
         String description = String.format(
-                "[%s] %s %s (source=%s) -> sent: %s",
+                "[%s] %s %s (source=%s), application: %s -> sent: %s",
                 webhookName,
                 wh.normalizedMethod(),
                 wh.url(),
                 code,
+                application,
                 serializedPayload
         );
 
@@ -201,10 +203,10 @@ public class WebhookHelper {
         return notificationService.create(
                 NotificationEnum.WEBHOOK,
                 description,
-                null,
+                sourceModel.getModifiedBy(),
                 "CONTENT_NODE",
                 code,
-                null,
+                sourceModel.getVersion(),
                 true
         );
     }
@@ -212,15 +214,17 @@ public class WebhookHelper {
     private Mono<?> notifyContentFailure(ContentNode sourceModel, WebhookConfiguration wh, Object payload, String errorMessage) {
         String serializedPayload = serializePayload(payload);
         String webhookName = (wh != null && wh.name() != null && !wh.name().isBlank()) ? wh.name() : "webhook";
+        String application = (wh.appName() != null && !wh.appName().isBlank()) ? wh.appName() : "xxx";
         String code = sourceModel != null ? sourceModel.getCode() : "";
         String method = wh != null ? wh.normalizedMethod() : "";
         String url = wh != null ? wh.url() : "";
         String description = String.format(
-                "[%s] %s %s (source=%s) -> failed: %s | payload: %s",
+                "[%s] %s %s (source=%s), application: %s  -> failed: %s | payload: %s",
                 webhookName,
                 method,
                 url,
                 code,
+                application,
                 errorMessage,
                 serializedPayload
         );
@@ -228,26 +232,28 @@ public class WebhookHelper {
         return notificationService.create(
                 NotificationEnum.WEBHOOK,
                 description,
-                null,
+                sourceModel.getModifiedBy(),
                 "CONTENT_NODE",
                 code,
-                null,
+                sourceModel.getVersion(),
                 false
         ).onErrorResume(e -> Mono.empty());
     }
 
-    private Mono<?> notifyData(Data data, String contentCode, WebhookConfiguration wh, Object payload) {
+    private Mono<?> notifyData(Data data, ContentNode content, WebhookConfiguration wh, Object payload) {
         String serializedPayload = serializePayload(payload);
         String webhookName = (wh.name() != null && !wh.name().isBlank()) ? wh.name() : "webhook";
-        String safeContentCode = contentCode != null ? contentCode : "";
+        String application = (wh.appName() != null && !wh.appName().isBlank()) ? wh.appName() : "xxx";
+        String safeContentCode = content.getCode() != null ? content.getCode() : "";
         String dataKey = (data != null && data.getKey() != null) ? data.getKey() : "";
         String description = String.format(
-                "[%s] %s %s (content=%s, dataKey=%s) -> sent: %s",
+                "[%s] %s %s (content=%s, dataKey=%s), application: %s-> sent: %s",
                 webhookName,
                 wh.normalizedMethod(),
                 wh.url(),
                 safeContentCode,
                 dataKey,
+                application,
                 serializedPayload
         );
 
@@ -261,28 +267,30 @@ public class WebhookHelper {
         return notificationService.create(
                 NotificationEnum.WEBHOOK,
                 description,
-                null,
+                content.getModifiedBy(),
                 "DATA",
                 safeContentCode,
-                null,
+                content.getVersion(),
                 true
         );
     }
 
-    private Mono<?> notifyDataFailure(Data data, String contentCode, WebhookConfiguration wh, Object payload, String errorMessage) {
+    private Mono<?> notifyDataFailure(Data data, ContentNode content, WebhookConfiguration wh, Object payload, String errorMessage) {
         String serializedPayload = serializePayload(payload);
         String webhookName = (wh != null && wh.name() != null && !wh.name().isBlank()) ? wh.name() : "webhook";
-        String safeContentCode = contentCode != null ? contentCode : "";
+        String application = (wh.appName() != null && !wh.appName().isBlank()) ? wh.appName() : "xxx";
+        String safeContentCode = content.getCode() != null ? content.getCode() : "";
         String dataKey = (data != null && data.getKey() != null) ? data.getKey() : "";
         String method = wh != null ? wh.normalizedMethod() : "";
         String url = wh != null ? wh.url() : "";
         String description = String.format(
-                "[%s] %s %s (content=%s, dataKey=%s) -> failed: %s | payload: %s",
+                "[%s] %s %s (content=%s, dataKey=%s), application: %s -> failed: %s | payload: %s",
                 webhookName,
                 method,
                 url,
                 safeContentCode,
                 dataKey,
+                application,
                 errorMessage,
                 serializedPayload
         );
@@ -290,10 +298,10 @@ public class WebhookHelper {
         return notificationService.create(
                 NotificationEnum.WEBHOOK,
                 description,
-                null,
+                content.getModifiedBy(),
                 "DATA",
                 safeContentCode,
-                null,
+                content.getVersion(),
                 false
         ).onErrorResume(e -> Mono.empty());
     }

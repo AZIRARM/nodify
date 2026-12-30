@@ -213,9 +213,9 @@ class DataHandlerTest {
         when(dataMapper.fromModel(input)).thenReturn(mappedEntity);
         when(dataRepository.save(mappedEntity)).thenReturn(Mono.just(savedEntity));
         when(dataMapper.fromEntity(savedEntity)).thenReturn(savedModel);
-        when(contentNodeRepository.findByCodeAndStatus("NODE_1", StatusEnum.PUBLISHED.name()))
+        when(contentNodeRepository.findByCodeAndStatus(node.getCode(), StatusEnum.PUBLISHED.name()))
                 .thenReturn(Mono.just(node));
-        when(webhookHelper.sendDataWebhook(savedModel, "NODE_1", webhook))
+        when(webhookHelper.sendDataWebhook(savedModel, node, webhook))
                 .thenReturn(Mono.empty());
 
         StepVerifier.create(dataHandler.save(input))
